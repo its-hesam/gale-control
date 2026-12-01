@@ -1,4 +1,5 @@
 #!/usr/bin/ucode
+import {edit_catalog} from '/usr/share/gale/lib/catalog-edit.uc';
 import {uploaded_profiles} from '/usr/share/gale/lib/transfer.uc';
 import { readfile, open, stat } from 'fs';
 import { extract_profiles, metadata } from '/usr/share/gale/lib/profiles.uc';
@@ -8,7 +9,7 @@ import { probe_profile } from '/usr/share/gale/lib/benchmark.uc';
 import {performance_probe} from '/usr/share/gale/lib/performance.uc';
 import {duplicate_index,existing_profile} from '/usr/share/gale/lib/dedup.uc';
 import {review_openvpn} from '/usr/share/gale/lib/openvpn.uc';
-if (ARGV[0]=='list') {print({list:{},set_openvpn_auth:{id:'String',username:'String',password:'String',clear:'Boolean'},set_tls:{id:'String',mode:'String'},set_security:{allow_insecure:'Boolean'},import:{content:'String',upload_token:'String'},set_enabled:{id:'String',enabled:'Boolean'},validate:{id:'String'},benchmark:{id:'String'},performance:{id:'String'}});exit(0);}
+if (ARGV[0]=='list') {print({edit:{id:'String',name:'String',content:'String',upload_token:'String',tls_mode:'String'},remove:{ids:'String'},list:{},set_openvpn_auth:{id:'String',username:'String',password:'String',clear:'Boolean'},set_tls:{id:'String',mode:'String'},set_security:{allow_insecure:'Boolean'},import:{content:'String',upload_token:'String'},set_enabled:{id:'String',enabled:'Boolean'},validate:{id:'String'},benchmark:{id:'String'},performance:{id:'String'}});exit(0);}
 if (ARGV[0]!='call') exit(1);
 try {
  // Atomic catalog replacement permits consistent read snapshots without writer locks.
@@ -17,7 +18,8 @@ try {
  if(stat('/etc/gale/recovery/pending.json')&&getenv('GALE_RECOVERY_INTERNAL')!='1')die('SYSTEM_RECOVERY_RUNNING');
  if(stat('/etc/gale/core-upgrade.pending'))die('CORE_UPGRADE_RUNNING');
  let request=json(readfile('/dev/stdin') || '{}');
- if(ARGV[1]=='set_openvpn_auth'){
+ if(ARGV[1] in ['edit','remove']){if(ARGV[1]=='edit'&&request.upload_token){let upload=open('/etc/gale/restore-stage.lock','a',0o600);if(!upload||!upload.lock('xn'))die('UPLOAD_BUSY');request.content=uploaded_profiles(request.upload_token);upload.close();}let result=edit_catalog(store,ARGV[1],request);save_store(store);print({schema_version:1,...result});
+ } else if(ARGV[1]=='set_openvpn_auth'){
   let profile=store.profiles[request.id];if(!profile||profile.model.protocol!='openvpn')die('OPENVPN_PROFILE_REQUIRED');
   let active;try{active=json(readfile('/etc/gale/runtime/active')||'{}');}catch(e){}
   if(active?.profile_id==request.id)die('DISCONNECT_BEFORE_CREDENTIAL_CHANGE');

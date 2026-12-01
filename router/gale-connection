@@ -1,4 +1,6 @@
 #!/usr/bin/ucode
+import {validate_core} from '/usr/share/gale/lib/adapter.uc';
+import {lock_store,save_store} from '/usr/share/gale/lib/store.uc';
 import {routing_state} from '/usr/share/gale/lib/routing-state.uc';
 import {readfile,writefile,open,mkdir,chmod,stat,unlink,popen} from 'fs';
 import {connect} from 'ubus';
@@ -38,7 +40,9 @@ try{
   unlink(root+'/health.json');unlink(root+'/udp.json');writefile(root+'/operation.json',sprintf('%J',{state:'stopped',updated_at:time()}));print({schema_version:1,state:'stopped',network_changed:false});exit(0);
  }
  if(ARGV[1]!='connect')die('UNKNOWN_METHOD');
- let input=json(readfile('/dev/stdin')||'{}'),req=connection_request(input,load_store());req.lan=input.lan===true;
+ let input=json(readfile('/dev/stdin')||'{}');
+ let catalog_lock=lock_store(),catalog=load_store(),ids=input.pool?split(input.pool,','):[input.id];if(type(input.id)!='string'||length(ids)>4)die('BAD_POOL');for(let id in ids){let p=catalog.profiles[id];if(!p)die('BAD_PROFILE');if(p.native_status!='passed'){let v=validate_core(p,catalog.security);if(!v.passed)die(v.error||'CORE_SCHEMA_REJECTED');p.native_status='passed';p.native_core=v.core;p.native_checked_at=time();p.native_error=null;}p.enabled=true;}save_store(catalog);catalog_lock.close();
+ let req=connection_request(input,catalog);req.lan=input.lan===true;
  if(req.lan&&req.auto_connect&&!stat('/usr/share/gale/network-guard-install'))die('LAN_BOOT_FEATURE_NOT_INSTALLED');
  writefile(root+'/request.json',sprintf('%J',req));chmod(root+'/request.json',0o600);
  writefile(root+'/operation.json',sprintf('%J',{state:'queued',updated_at:time()}));

@@ -22,14 +22,14 @@ try{
  if(stat('/etc/gale/recovery/pending.json')&&getenv('GALE_RECOVERY_INTERNAL')!='1')die('SYSTEM_RECOVERY_RUNNING');
  let req=json(readfile('/dev/stdin')||'{}');if(ARGV[1]!='cancel_upgrade'&&!(req.id in ['xray','sing-box']))die('BAD_CORE');
  if(ARGV[1]=='stage'){
-  if(type(req.version)!='string'||!match(req.version,/^[0-9]+\.[0-9]+\.[0-9]+$/))die('BAD_CORE_VERSION');
+  if(req.version!=null&&req.version!=''&&(type(req.version)!='string'||!match(req.version,/^[0-9]+\.[0-9]+\.[0-9]+$/)))die('BAD_CORE_VERSION');
   if(!match(readfile('/etc/openwrt_release')||'',/DISTRIB_ARCH='arm_cortex-a7_neon-vfpv4'/))die('CORE_ARCH_UNSUPPORTED');
   let root='/tmp/gale-core-update';if(!stat(root))mkdir(root);chmod(root,0o700);
   let control=open(root+'/control.lock','a',0o600);if(!control||!control.lock('xn'))die('CORE_MANAGER_BUSY');
   let raw=readfile(root+'/job.json'),old=raw?json(raw):null;
   if(old && !(old.state in ['staged','failed','interrupted']) && time()-old.updated_at<600)die('CORE_DOWNLOAD_RUNNING');
-  if(stat('/usr/share/gale/managed/'+req.id+'/'+req.version))die('CORE_ALREADY_STAGED');
-  let job={id:req.id,version:req.version,allow_prerelease:!!req.allow_prerelease,state:'queued',started_at:time(),updated_at:time()};
+  if(req.version&&stat('/usr/share/gale/managed/'+req.id+'/'+req.version))die('CORE_ALREADY_STAGED');
+  let job={id:req.id,version:req.version||null,latest:!req.version,allow_prerelease:!!req.allow_prerelease,state:'queued',started_at:time(),updated_at:time()};
   writefile(root+'/job.json',sprintf('%J',job));chmod(root+'/job.json',0o600);control.close();
   let child=popen('/usr/share/gale/core-download-launch','r');if(!child||child.close()!=0)die('CORE_DOWNLOAD_LAUNCH_FAILED');
   print({schema_version:1,download:job});exit(0);

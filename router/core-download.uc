@@ -6,15 +6,19 @@ function save(state){job.state=state;job.updated_at=time();writefile(root+'/job.
 let dir=null;
 function run(args,output,timeout){if(system(['/usr/share/gale/capture',output,...args],timeout)!=0)die('CORE_DOWNLOAD_COMMAND_FAILED');}
 try{
- if(!(job.id in ['xray','sing-box'])||!match(job.version||'',/^[0-9]+\.[0-9]+\.[0-9]+$/))die('BAD_CORE_REQUEST');
+ if(!(job.id in ['xray','sing-box'])||(!job.latest&&!match(job.version||'',/^[0-9]+\.[0-9]+\.[0-9]+$/)))die('BAD_CORE_REQUEST');
  if(!match(readfile('/etc/openwrt_release')||'',/DISTRIB_ARCH='arm_cortex-a7_neon-vfpv4'/))die('CORE_ARCH_UNSUPPORTED');
  if(system(['/usr/share/gale/core-space'],3000)!=0)die('CORE_STORAGE_BUDGET');
- let repo=job.id=='xray'?'XTLS/Xray-core':'SagerNet/sing-box',name=job.id=='xray'?'Xray-linux-arm32-v7a.zip':'sing-box-'+job.version+'-linux-armv7.tar.gz';
- let target='/usr/share/gale/managed/'+job.id+'/'+job.version;if(stat(target))die('CORE_ALREADY_STAGED');
+ let repo=job.id=='xray'?'XTLS/Xray-core':'SagerNet/sing-box';
  dir=mkdtemp('/usr/share/gale/download-XXXXXX');if(!dir)die('CORE_STORAGE_FAILED');chmod(dir,0o700);
  save('metadata');
- run(['/usr/bin/curl','--disable','--fail','--silent','--proxy','','--proto','=https','--max-time','20','--max-filesize','1048576','--user-agent','Gale-Core-Manager','https://api.github.com/repos/'+repo+'/releases/tags/v'+job.version],dir+'/metadata',22000);
+ run(['/usr/bin/curl','--disable','--fail','--silent','--proxy','','--proto','=https','--max-time','20','--max-filesize','1048576','--user-agent','Gale-Core-Manager','https://api.github.com/repos/'+repo+'/releases/'+(job.latest?'latest':'tags/v'+job.version)],dir+'/metadata',22000);
  let release=json(readfile(dir+'/metadata')||'{}');if(release.draft||(release.prerelease&&!job.allow_prerelease))die('CORE_PRERELEASE_NOT_ALLOWED');
+ if(job.latest){let version=replace(release.tag_name||'',/^v/,'');if(!match(version,/^[0-9]+\.[0-9]+\.[0-9]+$/))die('BAD_CORE_VERSION');job.version=version;}
+ let name=job.id=='xray'?'Xray-linux-arm32-v7a.zip':'sing-box-'+job.version+'-linux-armv7.tar.gz';
+ let target='/usr/share/gale/managed/'+job.id+'/'+job.version;
+ if(stat(target)){if(stat(target+'/receipt.json')&&stat(target+'/core')){job.already_staged=true;save('staged');}else die('CORE_ALREADY_STAGED');}
+ if(job.already_staged){for(let f in ['metadata'])unlink(dir+'/'+f);rmdir(dir);dir=null;exit(0);}
  let assets=filter(release.assets||[],a=>a.name==name),asset=assets[0];
  if(!asset||asset.size>67108864||!match(asset.digest||'',/^sha256:[0-9a-f]{64}$/))die('OFFICIAL_DIGEST_REQUIRED');
  let url='https://github.com/'+repo+'/releases/download/v'+job.version+'/'+name;if(asset.browser_download_url!=url)die('UNEXPECTED_CORE_URL');

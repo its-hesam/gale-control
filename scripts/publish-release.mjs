@@ -2,7 +2,7 @@ import {connectSSH} from './ssh-transport.mjs';import {pathToFileURL} from 'node
 import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {readFileSync,writeFileSync} from 'node:fs';import {packageRelease} from './package-release.mjs';
 export async function publishRelease({transport,target=process.env.GALE_SSH_TARGET||'root@192.168.10.1',routerUrl=process.env.GALE_ROUTER_URL,skipBuild=false,activate=false}={}){
 assert(/^root@[A-Za-z0-9][A-Za-z0-9.-]*$/.test(target),'BAD_SSH_TARGET');const origin=new URL(routerUrl||'http://'+target.slice(5));assert(['http:','https:'].includes(origin.protocol)&&!origin.username&&!origin.password&&!origin.search&&!origin.hash&&origin.pathname==='/', 'BAD_ROUTER_ORIGIN');
-const ssh=(command,input,timeout=60000)=>transport.exec(command,input,timeout);
+const ssh=async(command,input,timeout=60000)=>{try{return await transport.exec(command,input,timeout);}catch(e){throw Error('Remote step ['+command.slice(0,100)+']: '+e.message);}};
 if(!skipBuild)for(const args of [['node_modules/typescript/bin/tsc','--noEmit'],['node_modules/vite/bin/vite.js','build']]){let r=spawnSync(process.execPath,args,{stdio:'inherit'});assert.equal(r.status,0,'BUILD_FAILED');}
 const p=packageRelease();assert(/^[a-z0-9-]{1,80}$/.test(p.id));
 await ssh('test ! -e '+p.base+' && mkdir -p '+p.base+' && tar -xzf - -C '+p.base,p.archive);
@@ -31,7 +31,8 @@ try{
  await ssh('/etc/init.d/rpcd reload');
  const required=p.files.filter(f=>f.path.startsWith('plugins/')).map(f=>f.path.slice(8));
  const registryCheck='for name in '+required.join(' ')+'; do test "$(ubus list "$name")" = "$name" || exit 1; done';
- try{await ssh('sleep 1; '+registryCheck)}catch{await ssh('/etc/init.d/rpcd restart; sleep 2; '+registryCheck)}
+ const waitForRegistry='i=0; while [ "$i" -lt 15 ]; do if ( '+registryCheck+' ) >/dev/null 2>&1; then exit 0; fi; i=$((i+1)); sleep 1; done; echo RPC_REGISTRY_NOT_READY >&2; exit 1';
+ try{await ssh('sh',waitForRegistry,25000)}catch{await ssh('/etc/init.d/rpcd restart');await ssh('sh',waitForRegistry,25000)}
  const status=JSON.parse(await ssh(p.base+'/plugins/gale-status call status','{}'));assert.equal(status.schema_version,1);
  const connection=JSON.parse(await ssh(p.base+'/plugins/gale-connection call status','{}'));assert(!connection.active||connection.running,'ACTIVE_ENGINE_MISSING');
  const html=await(await fetch(origin.origin+'/gale/',{signal:AbortSignal.timeout(10000)})).text();assert.equal(html,readFileSync('dist/index.html','utf8'),'PANEL_RELEASE_MISMATCH');
