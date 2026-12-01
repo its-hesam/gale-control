@@ -1,4 +1,5 @@
 #!/usr/bin/ucode
+import {import_profiles} from '/usr/share/gale/lib/profile-import.uc';
 import {edit_catalog} from '/usr/share/gale/lib/catalog-edit.uc';
 import {uploaded_profiles} from '/usr/share/gale/lib/transfer.uc';
 import { readfile, open, stat } from 'fs';
@@ -9,7 +10,7 @@ import { probe_profile } from '/usr/share/gale/lib/benchmark.uc';
 import {performance_probe} from '/usr/share/gale/lib/performance.uc';
 import {duplicate_index,existing_profile} from '/usr/share/gale/lib/dedup.uc';
 import {review_openvpn} from '/usr/share/gale/lib/openvpn.uc';
-if (ARGV[0]=='list') {print({edit:{id:'String',name:'String',content:'String',upload_token:'String',tls_mode:'String'},remove:{ids:'String'},list:{},set_openvpn_auth:{id:'String',username:'String',password:'String',clear:'Boolean'},set_tls:{id:'String',mode:'String'},set_security:{allow_insecure:'Boolean'},import:{content:'String',upload_token:'String'},set_enabled:{id:'String',enabled:'Boolean'},validate:{id:'String'},benchmark:{id:'String'},performance:{id:'String'}});exit(0);}
+if (ARGV[0]=='list') {print({edit:{id:'String',name:'String',content:'String',upload_token:'String',tls_mode:'String',username:'String',password:'String',server_override:'String',server_port:'Integer'},remove:{ids:'String'},list:{},set_openvpn_auth:{id:'String',username:'String',password:'String',clear:'Boolean'},set_tls:{id:'String',mode:'String'},set_security:{allow_insecure:'Boolean'},import:{content:'String',upload_token:'String',name:'String',protocol_hint:'String',username:'String',password:'String',server_override:'String',server_port:'Integer'},set_enabled:{id:'String',enabled:'Boolean'},validate:{id:'String'},benchmark:{id:'String'},performance:{id:'String'}});exit(0);}
 if (ARGV[0]!='call') exit(1);
 try {
  // Atomic catalog replacement permits consistent read snapshots without writer locks.
@@ -42,10 +43,10 @@ try {
   store.security={allow_insecure:request.allow_insecure};save_store(store);print({schema_version:1,security:store.security});
  } else if (ARGV[1]=='import') {
   let upload_lock=null;if(request.upload_token){upload_lock=open('/etc/gale/restore-stage.lock','a',0o600);if(!upload_lock||!upload_lock.lock('xn'))die('UPLOAD_BUSY');request.content=uploaded_profiles(request.upload_token);upload_lock.close();}
-  let result=extract_profiles(request.content), added=0,duplicates=0,index=duplicate_index(store);
-  for (let profile in result.profiles) {if (existing_profile(profile,store,index)) duplicates++;else {profile.sources=['manual'];store.profiles[profile.id]=profile;added++;}}
-  if (added) save_store(store);
-  print({schema_version:1,added:added,duplicates:duplicates,errors:result.errors,warnings:result.warnings||[]});
+  let result=import_profiles(request), added=0,duplicates=0,updated=0,index=duplicate_index(store);let active;try{active=json(readfile('/etc/gale/runtime/active')||'null');}catch(e){}
+  for (let profile in result.profiles) {let id=existing_profile(profile,store,index);if(id){duplicates++;let existing=store.profiles[id];if(profile.openvpn_auth){if(active?.profile_id==id||id in (active?.pool||[]))die('DISCONNECT_BEFORE_CREDENTIAL_CHANGE');existing.openvpn_auth=profile.openvpn_auth;existing.native_status='not_checked';existing.enabled=false;for(let key in ['test_history','last_test','last_performance','last_udp_test'])delete existing[key];updated++;}if(profile.display_name){existing.display_name=profile.display_name;updated++;}}else {profile.sources=['manual'];store.profiles[profile.id]=profile;added++;}}
+  if (added||updated) save_store(store);
+  print({schema_version:1,added:added,duplicates:duplicates,updated:updated,errors:result.errors,warnings:result.warnings||[]});
  } else if (ARGV[1]=='set_enabled') {
   if (type(request.id)!='string' || !exists(store.profiles,request.id) || type(request.enabled)!='bool') die('BAD_PROFILE');
   if (request.enabled && store.profiles[request.id].native_status!='passed') die('NATIVE_VALIDATION_REQUIRED');

@@ -1,230 +1,184 @@
-
 <div align="center">
 
 # 🌊 Gale Control
+### Your network. Your VPNs. One clear control center.
 
-### A modern OpenWrt VPN workspace
-
-**A lightweight dashboard. Real connection checks. Recoverable changes.**
+**One server catalog · Automatic configuration checks · Live network status**
 
 ![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-00B5E2?style=flat-square)
-![Preact](https://img.shields.io/badge/UI-Preact%20%2B%20TypeScript-7865FF?style=flat-square)
+![Preact](https://img.shields.io/badge/Preact-TypeScript-7865FF?style=flat-square)
 ![ARMv7](https://img.shields.io/badge/Tested-ARMv7-36B882?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-[🚀 Install](#-easy-guided-install) · [✨ Features](#-why-gale) · [🔌 Protocols](#-protocols--verification) · [📚 Full guide](docs/public/installation.md) · [فارسی](README.fa.md)
+[🚀 Install](#-easy-install) · [📖 How to use](#-everyday-use) · [🔌 Protocols](#-protocols-and-evidence) · [فارسی](README.fa.md)
 
 </div>
 
-![VPN connection manager](docs/assets/connection-manager.jpg)
+### One dashboard for the essentials
 
+| 🔌 Connect | 🧭 Route | 📈 Verify | 🛟 Recover |
+|:--|:--|:--|:--|
+| Import and connect from one catalog | Choose device, band and group policies | Read real status and optional HTTPS results | Preview backups and recover supported changes |
 
-> **Early community release:** tested on Google WiFi ARMv7 / OpenWrt 25.12.2.
-> The current installer requires `arm_cortex-a7_neon-vfpv4`, fw4/nftables,
-> `br-lan` and LAN `192.168.10.1/24`. Other layouts/architectures are not yet
-> supported by the guided installer. It never changes your LAN to force a match.
+**Everyday workflow: Import → Connect → Monitor.** Configuration checks are automatic; a benchmark is optional.
 
-## 🧭 Provider and testing workspaces
+## ✨ What's new in 0.4.1
 
-Browse four built-in public GitHub catalogs or add a repository with its own branch
-and folder layout. Download Surfshark's official OpenVPN files, attach manual-service
-credentials privately, or import Proton/Surfshark account exports. All imports stay
-separate from activating a network connection. Main-account login and automatic
-account WireGuard generation are not implemented; IKEv2/L2TP remain archive-only.
+- **🗂️ One main server catalog:** subscription/provider filters, rename, configuration editing and bulk deletion. A compact summary remains on the dashboard.
+- **⚡ Connect without a benchmark:** native configuration checks happen automatically; live HTTPS and LAN checks confirm the result. The separate Benchmark page has been removed. Per-server testing is optional.
+- **📥 A complete Add servers dialog:** paste with automatic format detection, batch file import, and manual connection details.
+- **🔐 OpenVPN options:** service username/password, server host/port override, and editing credentials after import. Explicit service credentials take precedence over inline authentication.
+- **🧭 One-click provider fetch:** scan and import suitable server lists into the same catalog.
+- **📊 Visible measurements:** last HTTPS latency and its timestamp appear in connection candidate selection, including Load Balance.
+- **📦 Automatic core discovery:** check and prepare the latest official stable engine without entering a version. The OpenVPN feature engine has its own prepare button. Activation remains a separate recoverable operation.
+- **📱 Cleaner desktop and mobile layouts:** server cards on small screens, dark/light themes, clear progress and live connection status.
 
-[Provider capabilities and limits](docs/public/providers.md) ·
-[Benchmark & Core Manager](docs/public/benchmark-core-manager.md)
+![Add servers and OpenVPN options](docs/assets/import-dialog.png)
 
-## 🆕 Smart network controls
+*UI preview uses isolated example data. The installed dashboard reads live router data; it does not display demo statistics.*
 
-- **Modern Smart Routing:** independent 2.4 / 5 GHz VPN, direct or blocked routes.
-- **Iran GeoIP:** update and toggle verified Chocolate4U Iran destination IP rules.
-- **In-panel app updates:** fixed GitHub releases, SHA-256 validation and rollback.
-- **Hardware indicators:** connected, connecting and unhealthy states on router LEDs.
+## 🚀 Easy install
 
-Read the [routing guide](docs/public/smart-routing.md) and
-[updates / LEDs guide](docs/public/application-updates.md) for priority and safety limits.
+The guided installer currently targets **Google WiFi / ARMv7 (`arm_cortex-a7_neon-vfpv4`), official OpenWrt 25.12.x, fw4/nftables, `br-lan`, and LAN `192.168.10.1/24`**. OpenWrt 25.12.6 is among the field-tested releases. Other architectures/layouts are not supported by this installer. At least 256 MiB free overlay is required; 512 MB class RAM is recommended.
 
-## ✨ Why Gale?
-
-- **📱 An app-style interface:** an English, LTR dashboard with dark/light themes,
-  responsive server cards, a mobile glass dock, clear forms and live status.
-- **📊 Measured, not simulated:** real CPU, RAM, WAN counters, connection history
-  and redacted events. Unknown measurements are shown as unknown.
-- **🧭 Independent connection strategies:** manual selection, lowest measured
-  HTTPS latency, automatic failover and two-server connection balancing.
-- **🔗 One subscription library:** custom User-Agent, scheduled refresh, URI/Base64,
-  Clash YAML/JSON, native core outbounds, WireGuard and OpenVPN import.
-- **🔎 Discovery with a pipeline:** extract, normalize, deduplicate, validate and
-  probe profiles from approved subscriptions, link indexes and JSON catalogs.
-- **🛡️ Recoverable network operations:** forwarding protection, local management
-  exceptions, explicit policy application and independent recovery helpers.
-- **📦 Core management:** official Xray/sing-box downloads, SHA-256 verification,
-  version staging, activation and connection-checked upgrade rollback.
-- **💾 Practical recovery:** signed full Gale backups, preview, on-device snapshot,
-  client confirmation and rollback. Code releases use immutable checksummed directories.
-- **🪶 Built for the router:** ucode/ubus backend, static Preact frontend, SVG charts
-  and icons; no Node.js server, chart framework or animation runtime on the router.
-
-Gale keeps LuCI and SSH available. Installing the panel does **not** activate VPN
-routing, reboot the router or flash firmware.
-
-## 🚀 Easy guided install
-
-On a computer with **Node 22.12+, npm, Git, OpenSSH and tar**, after configuring
-working noninteractive root SSH authentication:
+On your **computer**, install Node.js 22.12+ (or a compatible newer release), npm, Git, OpenSSH and tar. Then run:
 
 ```sh
 git clone https://github.com/its-hesam/gale-control.git
 cd gale-control
 npm ci
-npm run install:router -- --host root@192.168.10.1 --install-deps
+npm run install:router -- --host root@192.168.10.1 --install-deps --password
 ```
 
-Password login is offered automatically if key authentication fails. Add
-`--password` to force the masked prompt, or `--batch` for unattended key-only runs.
-The password stays in process memory and one SSH session is reused throughout
-installation. Host-key verification is preserved. See the [authentication guide](docs/public/installation.md#password-login-and-automation).
+Enter the router password at the masked prompt, never as a command argument. Verify the router SSH fingerprint when requested. Key/agent login is also supported: omit `--password`; use `--batch` for unattended key-only operation.
 
-Then open **http://192.168.10.1/gale/** and use your existing OpenWrt root account.
+Open **http://192.168.10.1/gale/** and sign in with the existing OpenWrt root account. LuCI remains at `/cgi-bin/luci/`.
 
-🔍 Prefer a read-only compatibility check first?
+A read-only compatibility check is available:
 
 ```sh
 npm run check:router -- --host root@192.168.10.1
 ```
 
-The installer checks the platform, LAN, modules, tools and free space, builds on
-your computer, publishes a versioned release and verifies that six standard
-OpenWrt configuration files stay unchanged. `--install-deps` installs prerequisites
-from the router's configured official `apk` feeds; omit it if dependencies already
-exist. There is no `curl | sh` shortcut and no bundled private configuration.
+The installer checks real dependencies and storage, builds locally, stages checksummed files and verifies the activated panel. Dependency downloads use a temporary process-local IPv4 downloader; no global IPv6 or firewall setting is changed. Live output and elapsed time are shown.
 
-**After installation:** download the required managed cores in **Core Manager**, import
-your own subscription, validate/test a server, and connect explicitly in **VPN Manager**.
-The [complete installation guide](docs/public/installation.md) covers prerequisites,
-managed versions, first connection, updates, recovery and troubleshooting.
+Installing the application on supported firmware does not itself enable VPN routing or reboot/flash the router. Stable OpenWrt 24.10.x on a supported device can be offered a **separately confirmed firmware migration** with a local configuration backup. Firmware migration does reboot and has no guaranteed automatic firmware rollback. See the [complete installation/recovery guide](docs/public/installation.md).
 
-**Installation evidence:** installer preflight, a guided in-place update, and versioned recovery are
-verified on the test device. A separate factory-reset/clean-install acceptance run
-has not yet been performed. This is a guided supported-setup install, not a promise
-of universal one-click installation on every OpenWrt router.
+## 📖 Everyday use
 
-## 🔌 Protocols & verification
+### 1. Add your servers
 
-Gale deliberately separates **implemented/native-validated** from **real traffic tested**.
+Choose **Servers → Import servers**. The Add servers dialog offers:
 
-| Protocol / format | Core path | Current evidence |
-|---|---|---|
-| VLESS TCP/TLS | Xray / sing-box adapter | Real provider HTTPS and LAN routing |
-| VLESS XHTTP/TLS | Xray; separate compatibility executable where required | Real provider HTTPS and controlled TLS transport tests |
-| VLESS XHTTP/REALITY | Xray | Native schema fixture; exact provider combination not handshake-verified |
-| VMess WS/TLS | Xray / sing-box adapter | Real HTTPS, IPv4/IPv6 LAN, failover and balancing acceptance |
-| gRPC transport | Xray compatibility path where required | Controlled VMess roundtrip, including self-signed TLS fixture |
-| WireGuard | sing-box userspace endpoint | Real single-peer provider HTTPS/UDP; two encrypted fixture peers with handshakes and payloads |
-| OpenVPN | sing-box 1.14.4 userspace endpoint | Adapter/native configuration implemented; provider acceptance not completed |
-| Trojan / Shadowsocks | Xray / sing-box | Native validation; no blanket provider acceptance claim |
-| Hysteria2 / TUIC / AnyTLS | sing-box | Native schema fixtures; provider handshake not verified |
-| SOCKS / HTTP / HTTPS | Core adapters | Controlled HTTP-over-SOCKS chain traffic; HTTPS adapter has no general provider claim |
-| Native JSON detour chains | Same-core sing-box / Xray | Bounded graph validation, roundtrip and controlled two-hop traffic |
-| Clash `dialer-proxy` | Named same-core nodes | Import, cycle rejection, native validation and controlled two-hop traffic |
-
-Tested managed versions: **Xray 26.9.30**, **sing-box 1.14.4**, plus separate
-**Xray 25.12.8** for compatibility. Advanced features may require these exact
-managed versions. No core executables are redistributed in this repository.
-
-WireGuard supports up to 16 peers in the adapter; two peers have encrypted data
-acceptance. Ordered DNS failover was tested with a silent primary and working
-secondary. These results do not prove that every peer/provider/option works.
-
-## 🧠 Routing, automation and visibility
-
-| Capability | Behavior |
+| Method | Use it for |
 |---|---|
-| Manual | Choose a native-validated profile and confirm connectivity |
-| Automatic best | Choose by fresh measured HTTPS latency with hysteresis |
-| Failover | Switch after confirmed failures and a minimum hold period |
-| Load balancing | Distribute separate connections over two members; not bandwidth bonding |
-| Device policies | IPv4 VPN/direct/block exceptions by device IP |
-| IPv6 | Tested TCP/TLS, non-DNS UDP/NTP and DNS; requires compatible provider and all-LAN VPN |
-| Forwarding guard | Block direct client forwarding while protected VPN is unavailable |
-| Monitoring | Bounded RAM history, live events and redacted diagnostics |
+| **Paste text** | VLESS/VMess/Trojan and other links, Base64 subscriptions, Clash YAML/JSON, core JSON, WireGuard text or OpenVPN text. Detection is a hint; the router validates the actual input. |
+| **Import files** | Up to 10 `.conf`, `.ovpn`, `.txt`, `.json`, `.yaml` or `.yml` files per batch, at most 1 MiB per file. Archives and executable scripts are not imported. |
+| **Connection details** | Store IKEv2/IPsec, SSTP and Cisco AnyConnect/OpenConnect server/account details. **These protocols have no Gale connection adapter yet; their entries are explicitly marked Details only and cannot connect/test.** |
 
-## 🆚 Gale and PassWall
+Use **Subscriptions** for an HTTPS subscription URL and custom User-Agent. Use **Providers → Get / update servers** for public repositories or official provider file catalogs. All resulting profiles appear in Servers, filtered by subscription or source. Provider fetches are bounded to five suitable lists and 200 profiles per list per run; public servers are untrusted and never connected automatically. Account-only providers may require an official export; automatic account WireGuard generation is not implemented.
 
-Gale is an alternative workflow, not a claim that PassWall is slow or lacks features.
-[PassWall](https://github.com/Openwrt-Passwall/openwrt-passwall) and
-[PassWall2](https://github.com/Openwrt-Passwall/openwrt-passwall2) are established
-LuCI proxy applications with their own package ecosystem.
+### 2. WireGuard and OpenVPN
 
-| Consideration | Gale | PassWall / PassWall2 |
+- **WireGuard:** paste the full `[Interface]` / `[Peer]` configuration or upload `.conf`. Keep private keys private. Parsing supports multiple peers, subject to the adapter and core limits below.
+- **OpenVPN:** paste a complete client configuration or upload `.ovpn`. Required CA, client certificate/key and control-channel material must be embedded in the configuration; external local file paths and unsafe scripts are rejected.
+- Add the provider's **manual-service username and password** if needed. Leave both blank to retain file authentication. Explicit credentials override inline `auth-user-pass`.
+- **Server override / Override port** replace the configuration's remote targets while keeping certificate-name verification intact. Leave blank to use the file. An override may be incompatible with the server certificate or provider; it does not disable TLS checks.
+- After importing OpenVPN, use **Core Manager → Prepare OpenVPN engine** if its managed feature engine is missing. Preparing this separate binary does not switch the active engine.
+- Existing OpenVPN entries can be changed through **Servers → Edit**. Leave credential fields blank to keep stored values. Disconnect the affected server before changing credentials, remote targets or configuration.
+
+### 3. Connect
+
+Press **Connect** on a server. Manual native validation, approval toggles and a prior benchmark are not required. Watch the live result above the catalog. **Connected · Wi-Fi & LAN** means the VPN and network routing were verified; a running process alone is not reported as a successful connection.
+
+For **lowest latency, failover or two-server load balancing**, open VPN Manager and choose the primary and candidate servers. Recorded latencies include timestamps. Load balancing distributes separate connections; it does not combine the speed of one download.
+
+Join the router's own LAN/Wi-Fi to use its tunnel. Being connected to an upstream modem's Wi-Fi bypasses this router. **Disconnect** restores ordinary network routing and disables the forwarding guard as described in the panel.
+
+### 4. Organize and maintain
+
+- Filter Servers by subscription/provider, search names or addresses, and rename entries without losing source membership.
+- Select multiple rows to delete in one action. Active pool members are protected; disconnect them first. A later source refresh may re-import deleted source entries.
+- In **Edit**, change the display name, TLS policy where supported, OpenVPN settings, or replace a single full configuration. Stored passwords are not returned by the catalog API.
+- Use **Core Manager** for latest stable downloads, staged/current/previous versions and recoverable activation. Advanced version entry remains available for compatibility releases.
+- **Settings** handles application updates from this repository. **Smart Routing** handles device/band policies and optional Iran GeoIP direct routing. Root SSH and LuCI remain available.
+
+## 🔌 Protocols and evidence
+
+Configuration acceptance and real traffic are different checks. These are implementation paths and recorded evidence, not a promise that every provider/option/version works.
+
+| Protocol / format | Implementation | Evidence / limit |
 |---|---|---|
-| Interface | Standalone app-style Preact workspace, mobile dock, dark/light themes | Integrated LuCI application |
-| Getting started | Guided source installer with strict preflight for the documented setup | Upstream packages / OpenWrt feeds; PassWall2 documents `.ipk` and `.apk` packages |
-| Core engines | Managed Xray and sing-box, version-specific adapters | Upstream package ecosystem includes multiple proxy engines |
-| Scope today | Small explicitly documented hardware/LAN validation scope | Broader established OpenWrt packaging ecosystem |
-| Gale's emphasis | Measured UI state, clear test scope, versioned code recovery and full Gale restore workflow | Consult upstream documentation for its current feature/recovery behavior |
+| VLESS, VMess | Xray / sing-box adapters | Real provider HTTPS and LAN traffic on tested combinations; XHTTP, gRPC and REALITY depend on transport/core compatibility |
+| WireGuard | sing-box userspace endpoint | Single-peer provider HTTPS/UDP and encrypted two-peer fixtures; adapter supports up to 16 peers |
+| OpenVPN | separately managed sing-box 1.14.4 endpoint | Configuration adapter, auth/override and native checks implemented; real provider acceptance remains incomplete |
+| Trojan / Shadowsocks | Xray / sing-box | Native configuration validation; no blanket provider acceptance claim |
+| Hysteria2 / TUIC / AnyTLS | sing-box | Native fixtures; provider handshakes not verified for every protocol |
+| SOCKS / HTTP / HTTPS | core adapters | Controlled proxy-chain tests; provider-dependent |
+| Native JSON / Clash | bounded same-core graphs | Import, graph validation and controlled chain tests; not every upstream option is mapped |
+| **IKEv2 / SSTP / Cisco AnyConnect** | **connection-details storage only** | **No connection adapter. Connect/Test are disabled. EAP/PSK or account fields can be stored privately and backed up.** |
+| L2TP | no connection adapter | Provider files may be archived; no connection support claim |
 
-**Choose Gale for its focused dashboard experience and explicit, inspectable recovery
-workflows.** No comparative speed, memory, reliability or security superiority is
-claimed: there has been no controlled head-to-head benchmark.
+Historical acceptance used Xray 26.9.30, sing-box 1.14.4 and Xray 25.12.8 compatibility paths. Newer Xray versions may remove old options such as `allowInsecure`; an adapter may select sing-box or require a compatibility executable. Downloading a newer engine does not prove that every configuration works. Core binaries are downloaded from official releases and are not redistributed in the source repository.
 
-## 🧪 What has actually been tested?
+## 🛡️ Network and recovery features
 
-- Real all-LAN HTTPS, DNS and UDP interception, plus a compatible IPv6 provider.
-- Best selection, controlled failover and a bounded 12-request balancing test.
-- Injected core activation failure and automatic return to the previous core/catalog.
-- Reboot during an uncommitted application release and corrupt-manifest fallback.
-- Full Gale recovery after controlled catalog/system-file changes, with working
-  client HTTPS, SSH and authenticated LuCI afterward.
-- A real Wi-Fi client's VPN/direct/block exceptions and additional isolated policies.
-- Two-peer encrypted WireGuard and ordered DNS resolver fallback.
-- Native/core fixtures, frontend unit tests and responsive browser checks.
+Live CPU/RAM/WAN telemetry, HTTPS/UDP checks, per-device rules, Wi-Fi band policies, Iran destination GeoIP, independent auto-connect/failover/balancing modes, forwarding protection, hardware LEDs, redacted diagnostics and signed Gale backups are available. IPv6 requires a compatible provider and routing policy; otherwise public IPv6 may remain blocked.
 
-Local device reports and private screenshots are not published. These are bounded
-acceptance results, not a multi-day soak or a guarantee for other hardware.
+Backups and the router catalog contain secrets. Full backups are signed **but not encrypted**. Keep configuration files, subscription links, account passwords and recovery keys private. They are not bundled in this repository.
 
-## ⚠️ Current boundaries
+## 🔄 Update an existing installation
 
-- Different architectures/LAN layouts, mixed-core chains, dynamic imported Clash
-  groups and arbitrary proprietary fields are not advertised as supported.
-- Public IP measurement, general packet-loss measurement and new multi-metric
-  Best Overall/Stability scoring have no complete API; the UI labels them accordingly.
-- IPv6 provider capability must be verified; a WireGuard IPv6 address alone proves nothing.
-- Physical power-cut acceptance, firmware/eMMC restoration and multi-day load tests
-  have not been completed. Application recovery is not a bootable firmware image.
-- Core and application archive SHA-256 are checked; independent publisher signatures are not verified.
-- Only one transparent routing manager should be active at a time. Gale does not
-  uninstall competing applications or silently take over their rules.
+From the same checkout; do not clone repeatedly into nested folders:
 
-## 🛠️ Development
+```sh
+git pull --ff-only
+npm ci
+npm run install:router -- --host root@192.168.10.1 --password
+```
+
+Add `--install-deps` if prerequisites are missing. Reopen the panel with **Ctrl+F5** and sign in again if the RPC session was refreshed. The publisher preserves the previous application release for recovery; firmware recovery is separate.
+
+## 🆚 Gale vs PassWall2
+
+**Both manage OpenWrt proxy/VPN traffic. The difference is the workflow.**
+[PassWall2](https://github.com/Openwrt-Passwall/openwrt-passwall2) is an established LuCI-based proxy manager with broad engine and OpenWrt package coverage. Gale is a younger, focused alternative built around an independent dashboard, observable connection state and explicit recovery steps.
+
+| What matters to you | 🌊 Gale Control | 🧩 PassWall2 |
+|:--|:--|:--|
+| **Everyday interface** | Standalone app-style dashboard with dark/light themes | Integrated LuCI application |
+| **Phone experience** | Responsive server cards and floating glass bottom navigation | LuCI-based interface; mobile experience depends on LuCI/theme |
+| **How you start** | Guided source installer with strict platform/LAN preflight | OpenWrt `.ipk` / `.apk` packages and feeds |
+| **Device coverage** | **Currently limited** to the documented Google WiFi ARMv7 setup | Established wider OpenWrt packaging ecosystem; verify device dependencies |
+| **Proxy engines** | Version-managed Xray and sing-box adapters | Xray, sing-box and other optional engines/packages |
+| **Subscriptions** | Scheduled refresh, import, normalization, deduplication and validation | Subscription URL import and node management |
+| **Node checks** | Measured HTTPS-latency selection and bounded connection tests | Built-in node latency/connectivity testing |
+| **Automatic failover** | Confirmed-failure switching with a hold period | Automatic failover is supported |
+| **Load balancing** | Two-member connection distribution tested; **not bonding** | Multi-node traffic load balancing is supported |
+| **Routing controls** | Device IP exceptions, all-LAN modes, and documented independent Wi-Fi band controls | Per-device, domain/IP and geo-based routing controls |
+| **Monitoring focus** | Live router counters, connection history and redacted diagnostics; unknown values stay unknown | Proxy status/logs and LuCI management tools |
+| **Application updates** | Versioned app release deployment and rollback workflow; core staging/rollback | Package/feed-based updates; behavior varies by installed components |
+| **Recovery approach** | Gale backup preview, signed (unencrypted) backups, client confirmation and app rollback | OpenWrt/LuCI and package-management recovery tools; consult upstream guidance |
+| **Best fit** | A visual, focused control center on a **confirmed compatible** setup | A mature, LuCI-integrated proxy solution across more installation scenarios |
+
+### Which one should you choose?
+
+**Choose Gale if** you want a visually focused dashboard, a phone-friendly daily workflow, explicit measurement states, and a documented Gale recovery path — **and** your router matches the currently supported installer requirements.
+
+**Choose PassWall2 if** you need a more established LuCI integration, broader package/device availability, or an existing deployment that already works well for you.
+
+> **Fair comparison:** Gale has not been benchmarked head-to-head against PassWall2. This table does **not** claim superior speed, RAM use, security, connection stability or universal protocol support. PassWall2's capabilities are based on its [official project README](https://github.com/Openwrt-Passwall/openwrt-passwall2); Gale's descriptions reflect the bounded implementation/testing evidence documented below.
+
+> **Switching from PassWall2?** Back up your existing configuration first. Keep only **one transparent routing manager active** at a time. Gale does not uninstall PassWall2 or automatically assume control of its rules.
+
+## 🧪 Development and guides
 
 ```sh
 npm ci
 npm test
 npm run build
-npm run dev
 ```
 
-The development server proxies `/ubus` to the local test router; do not expose it
-to untrusted clients. Build output is static under `dist/`. Router code is in
-`router/`, the frontend in `src/`, and deployment/acceptance tooling in `scripts/`.
-Hardware acceptance tools are for a prepared test network; they are not CI or
-routine installation steps. Some older tools use fixed test-router defaults.
+Stage a build with `node scripts/publish-release.mjs --skip-build`; run `node scripts/check-router-workflows.mjs root@192.168.10.1` for the staged synthetic catalog/import tests. They do not connect a test VPN or change live routes.
 
-## 🔐 Privacy & recovery
-
-Fresh installations contain public provider catalog templates, but no account credentials, personal subscriptions or private keys. Credentials live
-on the router; browser session tokens stay in memory. Theme, motion preferences,
-favorites and recent IDs are local browser preferences.
-
-Recovery bundles are signed **but not encrypted**. They can include network settings
-and SSH identity. Keep the signing key separately; never commit backups or raw
-configurations. Read [SECURITY.md](SECURITY.md) before sharing diagnostic files.
-
-## 📄 License & credits
-
-Gale's original source is released under the [MIT License](LICENSE). OpenWrt, ucode,
-Preact, Xray, sing-box, Lua/lyaml and other external dependencies retain their own
-licenses. Gale does not bundle or relicense their executables. Thanks to the
-Chocolate4U rules, OpenWrt and proxy-core communities that make this project possible.
+[Installation & recovery](docs/public/installation.md) · [Import guide](docs/public/importing-servers.md) · [Connection/core workflow](docs/public/benchmark-core-manager.md) · [Providers](docs/public/providers.md) · [Smart Routing](docs/public/smart-routing.md) · [Security](SECURITY.md) · [License](LICENSE)

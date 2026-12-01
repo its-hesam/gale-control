@@ -1,3 +1,4 @@
+import {manual_model} from '/usr/share/gale/lib/manual-profiles.uc';
 import {yaml_document,clash_profiles} from '/usr/share/gale/lib/formats.uc';
 import {native_json_models} from '/usr/share/gale/lib/native-json.uc';
 import { urldecode } from 'lucihttp';
@@ -68,7 +69,7 @@ function uri(raw) {
 export function parse_profile(content) {
  require_value(type(content) == 'string' && length(content) > 0 && length(content) <= 262144, 'INPUT_SIZE');
  let raw = trim(content), model;
- if (match(raw,/^\s*\[Interface\]/i)) {
+ if (match(raw,/(^|\n)\s*\[Interface\]\s*(\r?$)/i)) {
   require_value(!match(raw,/(^|\n)\s*(PreUp|PostUp|PreDown|PostDown|SaveConfig)\s*=/i),'UNSAFE_WIREGUARD_DIRECTIVE');
   require_value(!!match(raw,/(^|\n)\s*PrivateKey\s*=\s*[A-Za-z0-9+/]{43}=/) && !!match(raw,/\[Peer\]/i), 'BAD_WIREGUARD');
   model=parse_wireguard(raw);
@@ -87,6 +88,7 @@ export function parse_profile(content) {
  return {id:fingerprint,model:model,original:raw,created_at:time(),parse_status:'parsed',native_status:'not_checked',handshake_status:'not_tested',enabled:false,sources:[]};
 };
 function format_result(result){let profiles=[];for(let item in result.models){let identity=json(sprintf('%J',item.model));delete identity.name;let profile={id:sha256(sprintf('%J',identity)),model:item.model,original:item.original,created_at:time(),parse_status:'parsed',native_status:'not_checked',handshake_status:'not_tested',enabled:false,sources:[]};push(profiles,profile);}return {profiles:profiles,errors:result.errors||[],warnings:result.warnings||[]};}
+function full_configuration(text){return !!match(text,/^\{|(^|\n)\s*\[Interface\]\s*(\r?$)|(^|\n)\s*(client\b|remote\s+|<ca>)/i);};
 export function extract_profiles(body) {
  require_value(type(body)=='string' && length(body)<=1048576,'SOURCE_SIZE');
  let text=trim(body);
@@ -95,6 +97,7 @@ export function extract_profiles(body) {
  // Explicit API envelopes; never recursively treat arbitrary JSON strings as credentials or URLs.
  if(substr(text,0,1)=='{' || (substr(text,0,1)=='['&&!match(text,/^\[Interface\]/i))){
   let payload;try{payload=json(text);}catch(e){die('BAD_JSON_SOURCE');}
+  if(type(payload)=='object'&&payload.gale_manual==1)return format_result({models:[{model:manual_model(payload),original:sprintf('%J',payload)}],errors:[]});
   if(type(payload)=='object'&&payload.proxies)return format_result(clash_profiles(payload));
   if(type(payload)=='object'&&type(payload.outbounds)=='array'&&length(payload.outbounds))return format_result(native_json_models(payload));
   let links=type(payload)=='array'?payload:type(payload)=='object'?(payload.links||payload.profiles):null;
@@ -104,8 +107,8 @@ export function extract_profiles(body) {
    text=join('\n',links);
   }
  }
- if (!match(text,/:\/\/|^\{|^\[Interface\]|(^|\n)client\b/)) text=base64(replace(text,/\s/g,''));
- let inputs=match(text,/^\{|^\[Interface\]|(^|\n)client\b/) ? [text] : filter(split(text,/\r?\n/),line=>length(trim(line)) && !match(line,/^\s*#/));
+ if (!match(text,/:\/\//)&&!full_configuration(text)) text=base64(replace(text,/\s/g,''));
+ let inputs=full_configuration(text) ? [text] : filter(split(text,/\r?\n/),line=>length(trim(line)) && !match(line,/^\s*#/));
  require_value(length(inputs)<=500,'TOO_MANY_PROFILES');
  let profiles=[], errors=[];
  for (let i,line in inputs) {
@@ -115,5 +118,5 @@ export function extract_profiles(body) {
 };
 export function metadata(profile) {
  let m=profile.model,p=m.parameters||{},warnings=[];if(m.transport in ['tcp','raw']&&(!p.headerType||p.headerType=='none')&&(p.host||(p.path&&p.path!='/')))push(warnings,'TCP_WITHOUT_HTTP_HEADER_IGNORES_HOST_PATH');
- return {id:profile.id,compatibility_warnings:warnings,openvpn_credentials_saved:!!profile.openvpn_auth||!!profile.model.credentials?.inline_material?.['auth-user-pass'],provider_tested:profile.model.protocol=='openvpn'?!!profile.last_test?.ok:null,name:profile.display_name||profile.model.name,protocol:profile.model.protocol,endpoint:profile.model.endpoint,transport:profile.model.transport,security:profile.model.security,created_at:profile.created_at,parse_status:profile.parse_status,native_status:profile.native_status,tls_mode:profile.tls_mode||'inherit',native_core:profile.native_core,native_core_version:profile.native_core_version,native_error:profile.native_error,handshake_status:profile.handshake_status,enabled:profile.enabled,sources:profile.sources,provider_memberships:profile.provider_memberships,source_retired:!!profile.source_retired,last_performance:profile.last_performance,last_udp_test:profile.last_udp_test,last_test:profile.last_test};
+ return {connection_supported:!(profile.model.protocol in ['ikev2','sstp','anyconnect']),id:profile.id,compatibility_warnings:warnings,openvpn_credentials_saved:!!profile.openvpn_auth||!!profile.model.credentials?.inline_material?.['auth-user-pass'],provider_tested:profile.model.protocol=='openvpn'?!!profile.last_test?.ok:null,name:profile.display_name||profile.model.name,protocol:profile.model.protocol,endpoint:profile.model.endpoint,transport:profile.model.transport,security:profile.model.security,created_at:profile.created_at,parse_status:profile.parse_status,native_status:profile.native_status,tls_mode:profile.tls_mode||'inherit',native_core:profile.native_core,native_core_version:profile.native_core_version,native_error:profile.native_error,handshake_status:profile.handshake_status,enabled:profile.enabled,sources:profile.sources,provider_memberships:profile.provider_memberships,source_retired:!!profile.source_retired,last_performance:profile.last_performance,last_udp_test:profile.last_udp_test,last_test:profile.last_test};
 };

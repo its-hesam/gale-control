@@ -1,4 +1,5 @@
 import {extract_profiles} from '/usr/share/gale/lib/profiles.uc';
+import {import_profiles} from '/usr/share/gale/lib/profile-import.uc';
 import {readfile} from 'fs';
 export function edit_catalog(store,method,req){
  let active;try{active=json(readfile('/etc/gale/runtime/active')||'null');}catch(e){}
@@ -17,7 +18,14 @@ export function edit_catalog(store,method,req){
  if(req.content){
   if(in_use[req.id])die('DISCONNECT_BEFORE_SERVER_EDIT');
   let parsed=extract_profiles(req.content);if(length(parsed.profiles)!=1||length(parsed.errors))die('EDIT_REQUIRES_ONE_VALID_CONFIGURATION');
-  p.model=parsed.profiles[0].model;p.original=parsed.profiles[0].original;p.configuration_id=parsed.profiles[0].id;changed=true;
+  p.model=parsed.profiles[0].model;p.original=parsed.profiles[0].original;p.configuration_id=parsed.profiles[0].id;if(p.model.protocol!='openvpn')delete p.openvpn_auth;changed=true;
+ }
+ if(req.username||req.password||req.server_override||req.server_port!=null){
+  if(in_use[req.id])die('DISCONNECT_BEFORE_SERVER_EDIT');
+  if(p.model.protocol!='openvpn')die('OPENVPN_OPTIONS_ONLY');
+  let edited=import_profiles({content:p.original,username:req.username,password:req.password,server_override:req.server_override,server_port:req.server_port}).profiles[0];
+  p.model=edited.model;p.original=edited.original;p.configuration_id=edited.id;
+  if(edited.openvpn_auth)p.openvpn_auth=edited.openvpn_auth;changed=true;
  }
  if(req.tls_mode!=null&&req.tls_mode!=(p.tls_mode||'inherit')){
   if(in_use[req.id])die('DISCONNECT_BEFORE_SECURITY_CHANGE');

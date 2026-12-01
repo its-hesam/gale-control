@@ -5,7 +5,7 @@
 | Requirement | Current scope |
 |---|---|
 | Tested hardware | Google WiFi, ARMv7 / `arm_cortex-a7_neon-vfpv4` |
-| Firmware | OpenWrt 25.12.x; device acceptance used 25.12.2 |
+| Firmware | OpenWrt 25.12.x; field runs include 25.12.2 and 25.12.6 |
 | Firewall | fw4 / nftables with socket and TProxy modules |
 | LAN | `br-lan`, router `192.168.10.1/24` |
 | RAM | 512 MB class recommended; balancing needs at least 224 MiB available |
@@ -58,22 +58,12 @@ a factory-clean install has not yet had a separate factory-reset acceptance run.
 
 ## First connection
 
-1. In **Core Manager**, download and verify the managed core versions you need.
-   Tested versions are Xray `26.9.30`, sing-box `1.14.4` and the separate Xray
-   compatibility executable `25.12.8`.
-2. Offline-activate your primary cores while disconnected. Stage Xray `25.12.8`
-   without making it primary if your profiles need the compatibility adapter.
-   Some advanced features require these exact managed versions and receipts.
-3. In **Subscriptions**, add your own HTTPS URL and choose the correct User-Agent.
-   Alternatively import a profile in **Servers → Import profiles & advanced configuration**.
-4. Run native validation, then an HTTPS test. A validated configuration is not
-   necessarily a reachable VPN server.
-5. In **VPN Manager**, choose a strategy and primary server. Configure candidate
-   servers for failover/balancing. Select Wi-Fi/LAN routing and boot protection as
-   appropriate, then press **Connect network**.
-6. Wait for **Network verified**. Check the live server, UDP diagnostic and a client
-   browser. IPv6 requires a compatible provider and the all-LAN VPN policy; it is
-   not enabled merely because a WireGuard profile contains an IPv6 address.
+1. Open **Servers → Import servers**. Paste links/configuration text, upload files, or use **Subscriptions** for a subscription URL. The new importer detects formats automatically.
+2. For OpenVPN, provide service credentials and a server override if needed. CA/key/certificate material must be inline. In **Core Manager**, use **Prepare OpenVPN engine** if its compatibility binary is missing. Other feature-specific compatibility versions remain under Advanced.
+3. Press **Connect** on the chosen server. Native configuration checks run automatically; there is no benchmark prerequisite or separate approval toggle.
+4. For failover, lowest latency or two-server balancing, open **VPN Manager** and choose the primary and group members. Last test values and dates are shown; a prior test is optional.
+5. Wait for **Connected · Wi-Fi & LAN** / **Network verified**. Check a device on this router's own LAN/Wi-Fi. A local proxy alone does not mean network routing is active.
+6. IKEv2, SSTP and Cisco AnyConnect entries are currently **connection details only**, with Connect/Test disabled. Saving those details does not install a client or enable routing.
 
 Fresh installs contain no subscriptions, credentials or provider configurations.
 No VPN, routing interception or forwarding guard is enabled merely by installing

@@ -19,3 +19,6 @@ if(a?.profile_id){s.profiles[a.profile_id]={id:a.profile_id,model:p.model};rejec
 let result=edit_catalog(s,'remove',{ids:sprintf('%J',[id])});check(result.removed==1&&!s.profiles[id]&&length(s.sources.manual.profile_ids)==0,'REMOVE_MEMBERSHIPS');
 print(sprintf('CATALOG_TESTS_PASSED=%d\\n',count));`;
 console.log(await execProcess('ssh',['-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',target,`sh -c 'umask 077; f=$(mktemp /tmp/gale-test-catalog.XXXXXX); cat >"$f"; ucode "$f"; status=$?; rm -f "$f"; exit "$status"'`],script,30000));
+
+const imports=readFileSync('tests/router-import.uc','utf8').replaceAll('/usr/share/gale/lib/',base+'/lib/');
+console.log(await execProcess('ssh',['-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',target,`sh -c 'umask 077; f=$(mktemp /tmp/gale-test-import.XXXXXX); cat >"$f"; ucode "$f"; status=$?; rm -f "$f"; exit "$status"'`],imports,30000));

@@ -6,6 +6,7 @@ import {wireguard_config} from '/usr/share/gale/lib/wireguard.uc';
 import {xray_config,validate_xray} from '/usr/share/gale/lib/xray.uc';
 import {mkdtemp,writefile,readfile,unlink,rmdir} from 'fs';
 export function core_config(profile,policy) {
+ if(profile.model.protocol in ['ikev2','sstp','anyconnect'])die('CONNECTION_ADAPTER_NOT_AVAILABLE');
  if(profile.model.protocol=='native-json')return native_json_config(profile);
  if(profile.model.protocol=='openvpn')return openvpn_config(profile);
  if(profile.model.protocol=='wireguard')return wireguard_config(profile.model);

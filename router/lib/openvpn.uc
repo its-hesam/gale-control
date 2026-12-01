@@ -43,8 +43,8 @@ export function openvpn_config(profile){
  for(let name in ['tls-auth','tls-crypt','tls-crypt-v2'])if(material[name]){if(ep.tls.control_wrap)die('CONFLICTING_OPENVPN_CONTROL_KEYS');ep.tls.control_wrap={type:replace(name,/-/g,'_'),key:split(material[name],'\n')};}
  if(material['extra-certs']){if(!ep.tls.client_certificate)die('OPENVPN_CLIENT_CERT_REQUIRED');ep.tls.client_certificate=[...ep.tls.client_certificate,...split(material['extra-certs'],'\n')];}
  let auth=profile.openvpn_auth;
- if(material['auth-user-pass']){let lines=split(trim(material['auth-user-pass']),'\n');if(length(lines)!=2)die('BAD_OPENVPN_INLINE_AUTH');auth={username:trim(lines[0]),password:trim(lines[1])};}
- if(review.credentials_required){if(!auth?.username||!auth?.password)die('OPENVPN_CREDENTIALS_REQUIRED');ep.username=auth.username;ep.password=auth.password;}
+ if(!auth&&material['auth-user-pass']){let lines=split(trim(material['auth-user-pass']),'\n');if(length(lines)!=2)die('BAD_OPENVPN_INLINE_AUTH');auth={username:trim(lines[0]),password:trim(lines[1])};}
+ if(review.credentials_required||auth){if(!auth?.username||!auth?.password)die('OPENVPN_CREDENTIALS_REQUIRED');ep.username=auth.username;ep.password=auth.password;}
  let notes=[],dns=[];
  let strings={'cipher':'cipher','auth':'auth','data-ciphers-fallback':'data_ciphers_fallback','tls-cipher':'cipher','tls-cert-profile':'certificate_profile','remote-cert-eku':'remote_certificate_eku','tls-version-min':'version_min','tls-version-max':'version_max'};
  for(let option in m.parameters.options){let n=option.name,v=option.values,a=v[0];
