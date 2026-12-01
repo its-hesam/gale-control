@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+umask 077
+common='ip-full unshare mount-utils flock kmod-veth'
+case "${1:-}" in
+ anyconnect) packages="$common openconnect kmod-tun" ;;
+ sstp) packages="$common sstp-client ppp kmod-ppp kmod-mppe" ;;
+ ikev2) packages="$common kmod-xfrm-interface strongswan-charon strongswan-swanctl strongswan-mod-openssl strongswan-mod-random strongswan-mod-pem strongswan-mod-pkcs1 strongswan-mod-pkcs8 strongswan-mod-x509 strongswan-mod-pubkey strongswan-mod-constraints strongswan-mod-revocation strongswan-mod-socket-default strongswan-mod-kernel-netlink strongswan-mod-vici strongswan-mod-updown strongswan-mod-eap-identity strongswan-mod-eap-mschapv2 strongswan-mod-md4 strongswan-mod-des" ;;
+ *) exit 1 ;;
+esac
+command -v apk >/dev/null
+fetch_dir=$(mktemp -d /tmp/gale-adapter-fetch.XXXXXX)
+restore_services() {
+ for service in $new_services; do
+  if [ -x "/etc/init.d/$service" ]; then "/etc/init.d/$service" stop >/dev/null 2>&1 || true; "/etc/init.d/$service" disable >/dev/null 2>&1 || true; fi
+ done
+ if [ -f "$fetch_dir/chap-secrets" ]; then cp -p "$fetch_dir/chap-secrets" /etc/ppp/chap-secrets; fi
+ rm -f "$fetch_dir/wget" "$fetch_dir/chap-secrets" "$fetch_dir/install.log"; rmdir "$fetch_dir"
+}
+new_services=''
+for service in swanctl ipsec; do [ -e "/etc/init.d/$service" ] || new_services="$new_services $service"; done
+trap restore_services EXIT
+trap 'exit 130' INT TERM HUP
+if [ -f /etc/ppp/chap-secrets ]; then cp -p /etc/ppp/chap-secrets "$fetch_dir/chap-secrets"; fi
+GALE_ADAPTER_PROXY=''
+# Some LANs have no usable direct A record/route to OpenWrt's CDN. Reuse an
+# already healthy local VPN without changing system DNS or disconnecting it.
+if ! curl --disable -4 --proxy '' --noproxy '*' --silent --fail --connect-timeout 5 --max-time 8 -I https://downloads.openwrt.org/ >/dev/null 2>&1; then
+ curl --disable --proxy '' --noproxy '' --socks5-hostname 127.0.0.1:17890 --silent --fail --connect-timeout 5 --max-time 10 -I https://downloads.openwrt.org/ >/dev/null
+ GALE_ADAPTER_PROXY=127.0.0.1:17890
+fi
+export GALE_ADAPTER_PROXY
+cat >"$fetch_dir/wget" <<'FETCH'
+#!/bin/sh
+set -eu
+out=-; url=''
+while [ "$#" -gt 0 ]; do
+ case "$1" in -q) shift ;; -T) shift 2 ;; -O) out=$2; shift 2 ;; --) shift ;; https://*) url=$1; shift ;; *) echo 'Unsupported package downloader argument' >&2; exit 1 ;; esac
+done
+test -n "$url"
+tmp=$(mktemp /tmp/gale-apk-download.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+if [ -n "$GALE_ADAPTER_PROXY" ]; then set -- --socks5-hostname "$GALE_ADAPTER_PROXY"; else set -- -4; fi
+curl --disable --proxy '' --noproxy '' "$@" --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 300 --max-filesize 67108864 --retry 2 --output "$tmp" "$url"
+if [ "$out" = - ]; then cat "$tmp"; else cat "$tmp" >"$out"; fi
+FETCH
+chmod 700 "$fetch_dir/wget"
+export PATH="$fetch_dir:$PATH"
+# Keep HTTPS/package signatures and exact kernel dependency checks enabled.
+apk update
+# sstp-client and ppp both ship chap-secrets in OpenWrt's 1.0.20 package.
+# Limit overwrite handling to that client package and restore the original
+# PPP secret file on every exit. Signatures and kernel constraints stay on.
+if [ "$1" = sstp ]; then apk add --force-overwrite sstp-client; fi
+apk add $packages

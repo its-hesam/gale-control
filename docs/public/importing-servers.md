@@ -28,6 +28,6 @@ To update an existing entry, use **Servers → Edit → OpenVPN connection setti
 
 Choose the protocol in **Connection details** and enter its server, port, account and optional identity/group/server-name or CA information. IKEv2 accepts either EAP username/password details or a pre-shared key. The details are parsed and stored privately in the same catalog.
 
-**These protocols do not yet have a Gale connection adapter.** Their rows say **Details only**, Connect/Test are disabled, they are excluded from VPN Manager candidate lists, and the backend rejects connection attempts. Importing information is not a claim that the protocol connects. These forms do not install strongSwan, an SSTP client or OpenConnect and do not change firmware/firewall/network settings.
+Install the corresponding native client from **Core Manager → Native VPN adapters**, then connect in **Manual** mode. These clients use isolated namespaces and live connection health checks. Short inactive-server benchmarks are unavailable. Importing a profile does not install packages or change routing, and is not proof of provider compatibility. See [native client authentication, scope and recovery](native-vpn-adapters.md).
 
 Stored account fields are not returned by the normal server catalog API. They are present in private configuration/backup data; backups are not encrypted. Never publish them or include them in issue reports.

@@ -6,6 +6,7 @@ import { public_ipv4 } from '/usr/share/gale/lib/sources.uc';
 import {core_path} from '/usr/share/gale/lib/cores.uc';
 import { core_config } from '/usr/share/gale/lib/adapter.uc';
 export function probe_profile(profile, policy) {
+ if(profile.model.protocol in ['ikev2','sstp','anyconnect'])die('EXTERNAL_USE_CONNECTION_HEALTH_TEST');
  let selected=core_config(profile,policy),config=selected.config,dir=mkdtemp('/tmp/gale-probe-XXXXXX');
  if(!dir)die('PROBE_STORAGE_FAILED');
  let result={tested_at:time(),method:'tunnel_https_204',ok:false,latency_ms:null,error:null,core:selected.core,compatibility_version:selected.compatibility_version||null,endpoint:'https://www.gstatic.com/generate_204',bytes_limit:16384};

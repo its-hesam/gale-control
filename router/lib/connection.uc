@@ -19,7 +19,7 @@ export function pin_additional_remotes(selected,profile){
 export function connection_config(profile,policy){
  let selected=core_config(profile,policy),host=profile.model.endpoint?.host;if(!host)die('CONNECTION_ENDPOINT_REQUIRED');
  let family=profile.model.protocol=='openvpn'&&match(profile.model.parameters.remotes[0].protocol||profile.model.transport,/6(-client)?$/)?6:4,ips=resolve_public_endpoint(host,family);
- pin_target(selected,profile,ips[0]);
+ if(selected.core=='external')selected.config.model.endpoint.ip=ips[0];else pin_target(selected,profile,ips[0]);
  pin_additional_remotes(selected,profile);
  if(selected.core=='xray')selected.config.inbounds=[{tag:'local-proxy',listen:'127.0.0.1',port:17890,protocol:'socks',settings:{auth:'noauth',udp:true}}];
  else selected.config.inbounds=[{type:'socks',tag:'local-proxy',listen:'127.0.0.1',listen_port:17890}];

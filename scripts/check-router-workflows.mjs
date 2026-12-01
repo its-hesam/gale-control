@@ -22,3 +22,6 @@ console.log(await execProcess('ssh',['-o','BatchMode=yes','-o','StrictHostKeyChe
 
 const imports=readFileSync('tests/router-import.uc','utf8').replaceAll('/usr/share/gale/lib/',base+'/lib/');
 console.log(await execProcess('ssh',['-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',target,`sh -c 'umask 077; f=$(mktemp /tmp/gale-test-import.XXXXXX); cat >"$f"; ucode "$f"; status=$?; rm -f "$f"; exit "$status"'`],imports,30000));
+
+const external=readFileSync('tests/router-external.uc','utf8').replaceAll('/usr/share/gale/lib/',base+'/lib/');
+console.log(await execProcess('ssh',['-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',target,`sh -c 'umask 077; f=$(mktemp /tmp/gale-test-external.XXXXXX); cat >"$f"; ucode "$f"; status=$?; rm -f "$f"; exit "$status"'`],external,30000));

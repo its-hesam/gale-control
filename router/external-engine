@@ -1,0 +1,110 @@
+#!/bin/sh
+set -eu
+umask 077
+mode=${1:-}; test "${2:-}" = -c; config=$3
+case "$mode" in check|run) ;; *) exit 1 ;; esac
+if [ "$mode" = check ]; then exec ucode /usr/share/gale/external-prepare.uc "$config" check; fi
+port=$(ucode -e 'import {readfile} from "fs";let c=json(readfile(ARGV[0]));print(c.inbounds[0].listen_port);' "$config")
+case "$port" in 17890) slot=0 ;; 17891) slot=3 ;; 17901) slot=1 ;; 17902) slot=2 ;; *) exit 1 ;; esac
+dir=/tmp/gale-external-$slot
+ns=gale-ext-$slot
+veth=gale-ext$slot
+table=gale_ext_$slot
+report() {
+ mkdir -p /tmp/gale-adapters; chmod 700 /tmp/gale-adapters
+ printf '{"state":"%s","updated_at":%s}\n' "$1" "$(date +%s)" >"/tmp/gale-adapters/runtime-$slot.new"
+ mv "/tmp/gale-adapters/runtime-$slot.new" "/tmp/gale-adapters/runtime-$slot.json"
+}
+mkdir -p /tmp/gale-external-locks
+exec 9>"/tmp/gale-external-locks/$slot"
+flock -n 9 || exit 1
+cleanup() {
+ result=${1:-0}
+ trap - EXIT INT TERM HUP
+ if [ -f "$dir/session.log" ]; then
+  mkdir -p /tmp/gale-adapters; chmod 700 /tmp/gale-adapters
+  { tail -c 4096 "$dir/session.log"; tail -c 4096 "$dir/client.log" 2>/dev/null || true; } >"/tmp/gale-adapters/external-$slot.log"
+  chmod 600 "/tmp/gale-adapters/external-$slot.log"
+ fi
+ if [ -n "${proxy:-}" ]; then kill "$proxy" 2>/dev/null || true; fi
+ if [ -n "${session:-}" ]; then kill "$session" 2>/dev/null || true; fi
+ # Namespace PIDs are obtained by the kernel, never from untrusted config files.
+ for pid in $(ip netns pids "$ns" 2>/dev/null); do kill -TERM "$pid" 2>/dev/null || true; done
+ sleep 1
+ for pid in $(ip netns pids "$ns" 2>/dev/null); do kill -KILL "$pid" 2>/dev/null || true; done
+ ip netns delete "$ns" 2>/dev/null || true
+ ip link delete "$veth" 2>/dev/null || true
+ nft delete table ip "$table" 2>/dev/null || true
+ # Only delete rules carrying this adapter's exact private comment.
+ nft -a list chain inet fw4 forward 2>/dev/null | sed -n '/comment "gale-ext-'"$slot"'"/s/.*# handle \([0-9]*\).*/\1/p' | while read -r handle; do nft delete rule inet fw4 forward handle "$handle" 2>/dev/null || true; done
+ rm -f "/etc/netns/$ns/hosts" "/etc/netns/$ns/resolv.conf"
+ rmdir "/etc/netns/$ns" 2>/dev/null || true
+ # Fixed private runtime directory, never a caller-supplied recursive-delete target.
+ rm -rf "$dir"
+ if [ "$result" = 0 ]; then report stopped; else report failed; fi
+}
+# Remove leftovers after a previous unclean process exit before taking ownership.
+cleanup
+trap 'cleanup $?' EXIT
+trap 'exit 130' INT TERM HUP
+report preparing
+ucode /usr/share/gale/external-prepare.uc "$config" > /dev/null
+read -r local_ip <"$dir/local"; read -r remote_ip <"$dir/remote"; read -r peer <"$dir/peer"
+read -r protocol <"$dir/protocol"; read -r server_port <"$dir/port"
+read -r binary <"$dir/binary"
+"$binary" check -c "$dir/proxy.json" >/dev/null 2>&1
+"$binary" check -c "$dir/namespace.json" >/dev/null 2>&1
+# Avoid taking over an address range already used by the router.
+ip -j -4 route show | ucode /usr/share/gale/external-prepare.uc routes
+mkdir -p "$dir/run" "$dir/x509ca" "/etc/netns/$ns"
+ucode -e 'import {readfile} from "fs";let m=json(readfile(ARGV[0]));print(m.endpoint.ip+" "+m.endpoint.host+" "+(m.parameters.server_name||m.endpoint.host)+"\n");' "$dir/model.json" >"/etc/netns/$ns/hosts"
+printf 'nameserver 1.1.1.1\n' >"/etc/netns/$ns/resolv.conf"
+ip netns add "$ns"
+ip link add "$veth" type veth peer name underlay netns "$ns"
+ip addr add "$local_ip/30" dev "$veth"
+ip link set "$veth" up
+ip netns exec "$ns" ip addr add "$remote_ip/30" dev underlay
+ip netns exec "$ns" ip link set underlay up
+ip netns exec "$ns" ip link set lo up
+ip netns exec "$ns" ip route add "$peer/32" via "$local_ip" dev underlay
+# A blackhole default prevents plaintext fallback before/after a tunnel exists.
+ip netns exec "$ns" ip route add blackhole default metric 32760
+ip netns exec "$ns" sysctl -q -w net.ipv6.conf.all.disable_ipv6=1
+ip netns exec "$ns" nft -f - <<EOF
+table inet gale_external {
+ chain output { type filter hook output priority 0; policy drop;
+  oifname "lo" accept
+  oifname "galevpn" accept
+  oifname "underlay" ip daddr $local_ip ct state established,related accept
+  oifname "underlay" ip daddr $peer $(if [ "$protocol" = ikev2 ]; then printf 'udp dport { %s, 4500 }' "$server_port"; else printf 'tcp dport %s' "$server_port"; fi) accept
+ }
+ chain input { type filter hook input priority 0; policy drop;
+  iifname "lo" accept
+  ct state established,related accept
+  iifname "underlay" ip saddr $local_ip tcp dport 17892 accept
+  iifname "underlay" ip saddr $local_ip meta l4proto udp accept
+ }
+}
+EOF
+nft -f - <<EOF
+table ip $table {
+ chain postrouting { type nat hook postrouting priority 99; policy accept;
+  ip saddr $remote_ip ip daddr $peer masquerade
+ }
+}
+insert rule inet fw4 forward iifname "$veth" ip saddr $remote_ip ip daddr $peer accept comment "gale-ext-$slot"
+insert rule inet fw4 forward oifname "$veth" ip daddr $remote_ip ct state established,related accept comment "gale-ext-$slot"
+EOF
+ip netns exec "$ns" unshare --mount --propagation private /usr/share/gale/external-session "$dir" >"$dir/session.log" 2>&1 &
+session=$!
+report authenticating
+# Publish the ordinary local SOCKS listener only after the VPN has a usable route.
+i=0
+while ! ip netns exec "$ns" ip route show default | grep -q 'dev galevpn'; do
+ kill -0 "$session"; i=$((i+1)); [ "$i" -lt 50 ]; sleep 1
+done
+"$binary" run -c "$dir/proxy.json" >/dev/null 2>&1 &
+proxy=$!
+report tunnel_ready
+while kill -0 "$session" && kill -0 "$proxy"; do sleep 2; done
+exit 1

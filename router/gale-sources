@@ -1,4 +1,5 @@
 #!/usr/bin/ucode
+import {delete_source} from '/usr/share/gale/lib/source-delete.uc';
 import { readfile,stat } from 'fs';
 import { source_url, fetch_source, validate_user_agent } from '/usr/share/gale/lib/sources.uc';
 import { extract_profiles } from '/usr/share/gale/lib/profiles.uc';
@@ -6,7 +7,7 @@ import { lock_store, load_store, save_store } from '/usr/share/gale/lib/store.uc
 import {extract_public_links,catalog_candidates,public_candidates} from '/usr/share/gale/lib/source-discovery.uc';
 import {duplicate_index,existing_profile} from '/usr/share/gale/lib/dedup.uc';
 import {discovery_report} from '/usr/share/gale/lib/discovery.uc';
-if (ARGV[0]=='list') {print({list:{},discover:{},candidates:{},approve_candidate:{id:'String'},due:{},set_kind:{id:'String',kind:'String'},add:{url:'String',name:'String',kind:'String',public_untrusted:'Boolean',user_agent:'String'},refresh:{id:'String'},set_enabled:{id:'String',enabled:'Boolean'},set_interval:{id:'String',seconds:'Integer'},set_user_agent:{id:'String',user_agent:'String'}});exit(0);}
+if (ARGV[0]=='list') {print({remove:{id:'String',remove_profiles:'Boolean'},list:{},discover:{},candidates:{},approve_candidate:{id:'String'},due:{},set_kind:{id:'String',kind:'String'},add:{url:'String',name:'String',kind:'String',public_untrusted:'Boolean',user_agent:'String'},refresh:{id:'String'},set_enabled:{id:'String',enabled:'Boolean'},set_interval:{id:'String',seconds:'Integer'},set_user_agent:{id:'String',user_agent:'String'}});exit(0);}
 if (ARGV[0]!='call') exit(1);
 function public_source(source) {
  return {id:source.id,kind:source.kind||'subscription',candidate_count:source.candidate_count||0,quarantined_count:source.quarantined_count||0,parse_errors:source.parse_errors||[],warnings:source.warnings||[],name:source.name,host:source.host,enabled:source.enabled,public_untrusted:source.public_untrusted,last_attempt:source.last_attempt,last_success:source.last_success,last_error:source.last_error,profile_count:length(source.profile_ids || []),last_added:source.last_added,last_duplicates:source.last_duplicates,refresh_interval:source.refresh_interval || 0,user_agent:source.user_agent || '',last_user_agent:source.last_user_agent};
@@ -34,7 +35,8 @@ try {
  } else {
   if (type(request.id)!='string' || !exists(store.sources,request.id)) die('BAD_SOURCE_ID');
   let source=store.sources[request.id];
-  if(ARGV[1]=='set_kind'){if(!(request.kind in ['subscription','link_index','catalog']))die('BAD_SOURCE_KIND');source.kind=request.kind;save_store(store);print({schema_version:1,source:public_source(source)});
+  if(ARGV[1]=='remove'){if(request.remove_profiles!=null&&type(request.remove_profiles)!='bool')die('BAD_SOURCE_STATE');let result=delete_source(store,request.id,request.remove_profiles===true);save_store(store);print({schema_version:1,...result});
+  } else if(ARGV[1]=='set_kind'){if(!(request.kind in ['subscription','link_index','catalog']))die('BAD_SOURCE_KIND');source.kind=request.kind;save_store(store);print({schema_version:1,source:public_source(source)});
   } else if (ARGV[1]=='set_enabled') {
    if (type(request.enabled)!='bool') die('BAD_SOURCE_STATE');
    source.enabled=request.enabled;save_store(store);print({schema_version:1,source:public_source(source)});
@@ -67,7 +69,7 @@ try {
     for(let old_id in source.profile_ids||[])if(!(old_id in ids)){let p=store.profiles[old_id];if(p){p.sources=filter(p.sources,s=>s!=source.id);if(!length(p.sources)){p.source_retired=true;p.enabled=false;}}}
     for(let id in ids)store.profiles[id].source_retired=false;
     source.profile_ids=ids;source.last_added=added;source.last_duplicates=duplicates;source.last_success=time();source.last_error=null;source.last_good_body=body;
-   } catch(e) {source.last_error=match(e.message || '',/^[A-Z0-9_]+$/) ? e.message : 'SOURCE_UPDATE_FAILED';}
+   } catch(e) {if(!source)die('SOURCE_CHANGED_DURING_FETCH');source.last_error=match(e.message || '',/^[A-Z0-9_]+$/) ? e.message : 'SOURCE_UPDATE_FAILED';}
    if(!lock)die('STORE_BUSY');save_store(store);print({schema_version:1,source:public_source(source)});
   } else die('UNKNOWN_METHOD');
  }

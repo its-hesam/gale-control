@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+dir=$1
+case "$dir" in /tmp/gale-external-[0-3]) ;; *) exit 1 ;; esac
+# unshare --mount --propagation private is mandatory before binding /var/run.
+mount --bind "$dir/run" /var/run
+read -r protocol <"$dir/protocol"
+if [ "$protocol" = ikev2 ]; then
+ export STRONGSWAN_CONF="$dir/strongswan.conf" SWANCTL_DIR="$dir"
+ ip link add galevpn type xfrm dev underlay if_id 42
+ ip link set galevpn mtu 1300 up
+ /usr/lib/ipsec/charon >"$dir/client.log" 2>&1 &
+ client=$!
+ i=0
+ while [ ! -S "$dir/run/charon.vici" ]; do
+  kill -0 "$client"; i=$((i+1)); [ "$i" -lt 15 ]; sleep 1
+ done
+ /usr/sbin/swanctl --load-all --file "$dir/swanctl.conf" --uri "unix://$dir/run/charon.vici" >>"$dir/client.log" 2>&1
+ /usr/sbin/swanctl --initiate --child gale --timeout 35 --uri "unix://$dir/run/charon.vici" >>"$dir/client.log" 2>&1 &
+else
+ /usr/bin/ucode /usr/share/gale/external-command.uc "$dir" <"$dir/password" >"$dir/client.log" 2>&1 &
+ client=$!
+fi
+read -r binary <"$dir/binary"
+"$binary" run -c "$dir/namespace.json" >/dev/null 2>&1 &
+relay=$!
+while kill -0 "$client" && kill -0 "$relay"; do sleep 2; done
+exit 1

@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+# Called only inside the isolated VPN namespace. Never use netifd/vpnc-script:
+# their DNS/default-route callbacks are intended for the host router.
+test "$(readlink /proc/self/ns/net)" != "$(readlink /proc/1/ns/net)"
+test -e /sys/class/net/underlay
+case "${reason:-}" in
+ pre-init) exit 0 ;;
+ connect|reconnect)
+  test "${TUNDEV:-}" = galevpn
+  case "${INTERNAL_IP4_ADDRESS:-}" in ''|*[!0-9.]*) exit 1 ;; esac
+  ip address replace "$INTERNAL_IP4_ADDRESS/32" dev galevpn
+  ip link set galevpn mtu "${INTERNAL_IP4_MTU:-1300}" up
+  ip route replace default dev galevpn src "$INTERNAL_IP4_ADDRESS"
+  exit 0 ;;
+ disconnect) ip route del default dev galevpn 2>/dev/null || true; exit 0 ;;
+esac
+case "${PLUTO_VERB:-}" in
+ up-client|up-host)
+  case "${PLUTO_MY_SOURCEIP:-}" in ''|*[!0-9.]*) exit 1 ;; esac
+  ip address replace "$PLUTO_MY_SOURCEIP/32" dev galevpn
+  ip route replace default dev galevpn src "$PLUTO_MY_SOURCEIP"
+  exit 0 ;;
+ down-client|down-host) ip route del default dev galevpn 2>/dev/null || true; exit 0 ;;
+esac
+# pppd ip-up arguments: interface tty speed local remote ipparam
+test "${1:-}" = galevpn
+ip route replace default dev galevpn

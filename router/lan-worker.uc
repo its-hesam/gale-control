@@ -4,9 +4,10 @@ let root='/tmp/gale-connection',guard=open(root+'/lan.lock','a',0o600);if(!guard
 function save(state,error){writefile(root+'/lan.new',sprintf('%J',{state:state,error:error||null,updated_at:time()}));rename(root+'/lan.new',root+'/lan.json');}
 let control=open(root+'/control.lock','a',0o600);if(!control||!control.lock('xn')){save('failed','CONNECTION_BUSY');exit(0);}
 try{
- save('verifying');let bus=connect(),healthy=false;
- for(let i=0;i<30;i++){let s=bus.call('gale-connection','status',{});if(!s.active)die('CONNECTION_STOPPED');if(s.running&&s.health?.ok&&time()-s.health.checked_at<60){healthy=true;break;}system(['/bin/sleep','1'],2000);}
+ save('verifying');let generation=readfile('/etc/gale/runtime/active'),initial=json(generation||'{}');control.close();let bus=connect(),healthy=false;
+ for(let i=0;i<(initial.core=='external'?110:30);i++){let s=bus.call('gale-connection','status',{});if(!s.active)die('CONNECTION_STOPPED');if(readfile('/etc/gale/runtime/active')!=generation)die('CONNECTION_CHANGED_DURING_LAN_START');if(s.running&&s.health?.ok&&time()-s.health.checked_at<60){healthy=true;break;}system(['/bin/sleep','1'],2000);}
  if(!healthy)die('LAN_REQUIRES_HEALTHY_PROXY');
+ control=open(root+'/control.lock','a',0o600);if(!control||!control.lock('xn'))die('CONNECTION_BUSY');if(readfile('/etc/gale/runtime/active')!=generation)die('CONNECTION_CHANGED_DURING_LAN_START');
  // The helper has its own lock and records a result for this active generation.
  let udp_ok=false;
  for(let kind in ['dns','ntp']){

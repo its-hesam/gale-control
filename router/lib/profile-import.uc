@@ -27,6 +27,6 @@ export function import_profiles(request){
  }
  if(auth){for(let key in ['username','password'])if(type(request[key])!='string'||!length(request[key])||length(request[key])>1024||match(request[key],/[[:cntrl:]]/))die('BAD_OPENVPN_CREDENTIAL');p.openvpn_auth={username:request.username,password:request.password};}
  if(request.name){if(type(request.name)!='string'||!length(trim(request.name))||length(request.name)>160||match(request.name,/[[:cntrl:]]/))die('BAD_SERVER_NAME');p.display_name=trim(request.name);}
- for(let profile in result.profiles)if(profile.model.protocol in ['ikev2','sstp','anyconnect']){profile.native_status='unsupported';profile.native_error='CONNECTION_ADAPTER_NOT_AVAILABLE';}
+
  return result;
 };

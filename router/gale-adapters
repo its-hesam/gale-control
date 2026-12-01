@@ -1,0 +1,20 @@
+#!/usr/bin/ucode
+import {readfile,writefile,stat,mkdir,chmod,popen,open} from 'fs';
+import {external_protocol,external_requirements} from '/usr/share/gale/lib/external-vpn.uc';
+if(ARGV[0]=='list'){print({status:{},install:{protocol:'String'}});exit(0);}
+if(ARGV[0]!='call')exit(1);
+let root='/tmp/gale-adapters';
+try{
+ if(!stat(root))mkdir(root);chmod(root,0o700);
+ let job;try{job=json(readfile(root+'/job.json')||'null');}catch(e){}
+ if(job?.state in ['queued','installing']&&time()-job.updated_at>960)job={...job,state:'interrupted',error:'ADAPTER_INSTALL_INTERRUPTED'};
+ if(ARGV[1]=='status'){print({schema_version:1,adapters:map(['anyconnect','sstp','ikev2'],id=>({id:id,ready:!length(external_requirements(id)),missing:external_requirements(id),scope:'isolated_ipv4_manual',provider_tested:false})),job:job});exit(0);}
+ if(ARGV[1]!='install')die('UNKNOWN_METHOD');
+ if(stat('/etc/gale/recovery/pending.json')||stat('/etc/gale/core-upgrade.pending'))die('SYSTEM_RECOVERY_RUNNING');
+ let guard=open(root+'/control.lock','a',0o600);if(!guard||!guard.lock('xn'))die('ADAPTER_INSTALL_BUSY');
+ if(job?.state in ['queued','installing'])die('ADAPTER_INSTALL_BUSY');
+ let req=json(readfile('/dev/stdin')||'{}');if(!external_protocol(req.protocol))die('BAD_MANUAL_PROTOCOL');
+ writefile(root+'/job.json',sprintf('%J',{protocol:req.protocol,state:'queued',updated_at:time()}));
+ guard.close();let child=popen('/usr/share/gale/adapter-install-launch '+req.protocol,'r');if(!child||child.close()!=0)die('ADAPTER_INSTALL_LAUNCH_FAILED');
+ print({schema_version:1,state:'queued'});
+}catch(e){print({schema_version:1,error:match(e.message||'',/^[A-Z0-9_]+$/)?e.message:'ADAPTER_OPERATION_FAILED'});}

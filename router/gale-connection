@@ -18,7 +18,7 @@ try{
   if(stat('/etc/gale/runtime/pending'))operation={state:'recovery_required',error:'INCOMPLETE_RUNTIME_COMMIT',updated_at:time()};
   if(operation?.state=='running_unverified'&&running&&health?.ok&&health.profile_id==active?.profile_id&&health.checked_at>=active.started_at&&time()-health.checked_at<60)operation={...operation,state:'connected_verified'};
   let trial=jsonfile('/etc/gale/routing-test/armed');
-  let routing=routing_state(bus);print({schema_version:1,routing:routing,network_options:jsonfile('/etc/gale/network-options.json'),boot_capable:!!stat('/usr/share/gale/network-guard-install'),udp:jsonfile(root+'/udp.json'),active:active,running:running,health:health,operation:operation,lan:jsonfile(root+'/lan.json'),scope:trial?.session?'all_LAN_session':'loopback_proxy_only',endpoint:'127.0.0.1:17890',network_routing_active:routing.active,auto_connect:system(['/etc/init.d/gale-tunnel','enabled'],2000)==0});exit(0);
+  let routing=routing_state(bus);print({schema_version:1,routing:routing,native_adapter:active?.core=='external'?jsonfile('/tmp/gale-adapters/runtime-0.json'):null,network_options:jsonfile('/etc/gale/network-options.json'),boot_capable:!!stat('/usr/share/gale/network-guard-install'),udp:jsonfile(root+'/udp.json'),active:active,running:running,health:health,operation:operation,lan:jsonfile(root+'/lan.json'),scope:trial?.session?'all_LAN_session':'loopback_proxy_only',endpoint:'127.0.0.1:17890',network_routing_active:routing.active,auto_connect:system(['/etc/init.d/gale-tunnel','enabled'],2000)==0});exit(0);
  }
  if(stat('/etc/gale/recovery/pending.json')&&getenv('GALE_RECOVERY_INTERNAL')!='1')die('SYSTEM_RECOVERY_RUNNING');
  if(stat('/etc/gale/core-upgrade.pending'))die('CORE_UPGRADE_RUNNING');

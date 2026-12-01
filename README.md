@@ -22,7 +22,12 @@
 
 **Everyday workflow: Import → Connect → Monitor.** Configuration checks are automatic; a benchmark is optional.
 
-## ✨ What's new in 0.4.1
+## ✨ What's new in 0.5.0
+
+- **Native VPN adapters:** optional OpenConnect/AnyConnect, SSTP and strongSwan/IKEv2 clients, installed from Core Manager and isolated from the host network. Current scope is Manual mode and IPv4; [authentication and testing limits](docs/public/native-vpn-adapters.md) apply.
+- **Delete subscriptions:** remove a private URL and its schedule, optionally delete exclusive inactive profiles, and retain shared servers.
+
+### Also included from 0.4.1
 
 - **🗂️ One main server catalog:** subscription/provider filters, rename, configuration editing and bulk deletion. A compact summary remains on the dashboard.
 - **⚡ Connect without a benchmark:** native configuration checks happen automatically; live HTTPS and LAN checks confirm the result. The separate Benchmark page has been removed. Per-server testing is optional.
@@ -74,7 +79,7 @@ Choose **Servers → Import servers**. The Add servers dialog offers:
 |---|---|
 | **Paste text** | VLESS/VMess/Trojan and other links, Base64 subscriptions, Clash YAML/JSON, core JSON, WireGuard text or OpenVPN text. Detection is a hint; the router validates the actual input. |
 | **Import files** | Up to 10 `.conf`, `.ovpn`, `.txt`, `.json`, `.yaml` or `.yml` files per batch, at most 1 MiB per file. Archives and executable scripts are not imported. |
-| **Connection details** | Store IKEv2/IPsec, SSTP and Cisco AnyConnect/OpenConnect server/account details. **These protocols have no Gale connection adapter yet; their entries are explicitly marked Details only and cannot connect/test.** |
+| **Connection details** | Enter IKEv2/IPsec, SSTP or Cisco AnyConnect/OpenConnect server/account details. Install its native client from Core Manager; use Manual mode and live connection health checks. |
 
 Use **Subscriptions** for an HTTPS subscription URL and custom User-Agent. Use **Providers → Get / update servers** for public repositories or official provider file catalogs. All resulting profiles appear in Servers, filtered by subscription or source. Provider fetches are bounded to five suitable lists and 200 profiles per list per run; public servers are untrusted and never connected automatically. Account-only providers may require an official export; automatic account WireGuard generation is not implemented.
 
@@ -116,7 +121,7 @@ Configuration acceptance and real traffic are different checks. These are implem
 | Hysteria2 / TUIC / AnyTLS | sing-box | Native fixtures; provider handshakes not verified for every protocol |
 | SOCKS / HTTP / HTTPS | core adapters | Controlled proxy-chain tests; provider-dependent |
 | Native JSON / Clash | bounded same-core graphs | Import, graph validation and controlled chain tests; not every upstream option is mapped |
-| **IKEv2 / SSTP / Cisco AnyConnect** | **connection-details storage only** | **No connection adapter. Connect/Test are disabled. EAP/PSK or account fields can be stored privately and backed up.** |
+| **IKEv2 / SSTP / Cisco AnyConnect** | **Isolated native adapters · Manual IPv4** | Optional signed OpenWrt clients. Authentication limits and provider-specific validation apply; [scope/evidence](docs/public/native-vpn-adapters.md). |
 | L2TP | no connection adapter | Provider files may be archived; no connection support claim |
 
 Historical acceptance used Xray 26.9.30, sing-box 1.14.4 and Xray 25.12.8 compatibility paths. Newer Xray versions may remove old options such as `allowInsecure`; an adapter may select sing-box or require a compatibility executable. Downloading a newer engine does not prove that every configuration works. Core binaries are downloaded from official releases and are not redistributed in the source repository.

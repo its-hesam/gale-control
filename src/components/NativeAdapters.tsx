@@ -1,0 +1,12 @@
+import {useEffect,useState} from 'preact/hooks';
+import {rpc} from '../api';
+type State={adapters:{id:string;ready:boolean;missing:string[]}[];job?:{protocol:string;state:string;error?:string}};
+const names:Record<string,string>={anyconnect:'Cisco AnyConnect · OpenConnect',sstp:'SSTP · sstp-client',ikev2:'IKEv2 · strongSwan'};
+export function NativeAdapters({sid}:{sid:string}){
+ const [data,setData]=useState<State|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function load(){setData(await rpc<State>(sid,'gale-adapters','status'));}
+ useEffect(()=>{let stopped=false;const timer=setInterval(()=>{if(!stopped&&!document.hidden)void load().catch(e=>setError(e.message));},3000);void load().catch(e=>setError(e.message));return()=>{stopped=true;clearInterval(timer)};},[sid]);
+ async function install(protocol:string){setBusy(true);setError('');try{await rpc(sid,'gale-adapters','install',{protocol});await load()}catch(e){setError(e instanceof Error?e.message:'ADAPTER_INSTALL_FAILED')}finally{setBusy(false)}}
+ const running=data?.job&&['queued','installing'].includes(data.job.state);
+ return <section class="panel feature-card"><h3>Native VPN adapters</h3><p class="feature-note">Install optional clients from the signed OpenWrt feeds. No firmware upgrade or connection starts here. Each adapter runs in an isolated network namespace and uses the existing VPN health checks. Currently: Manual mode, IPv4 TCP/UDP; public IPv6 remains blocked. Interactive MFA, browser login and client-certificate login are not supported.</p><div class="managed-core-grid">{data?.adapters.map(a=><article class="core-release"><div><b>{names[a.id]}</b><small>{a.id==='ikev2'?'Lab verified: PSK + EAP, TCP and UDP/DNS.':'Experimental: complete provider handshake is not yet verified.'}</small><span class="feature-badge">{a.ready?'Packages ready':'Packages required'}</span><small>{a.ready?'Connect an imported profile to verify your provider.':a.missing.join(' · ')}</small></div><button disabled={busy||!!running||a.ready} onClick={()=>void install(a.id)}>{a.ready?'Installed':'Install adapter'}</button></article>)}</div>{data?.job&&<p class="notice" role="status">{names[data.job.protocol]} · {data.job.state}{running?' · Package downloads may take up to 15 minutes.':''}{data.job.error?' · '+data.job.error:''}</p>}{error&&<p class="notice error" role="alert">{error}</p>}</section>;
+}

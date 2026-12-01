@@ -12,7 +12,7 @@ start_service() {
   ucode -e 'import {readfile} from "fs";let p=json(readfile("/etc/gale/core-upgrade.pending"));if(p.boot_id!=trim(readfile("/proc/sys/kernel/random/boot_id")))exit(1);' || return 1
  fi
  read -r binary </etc/gale/runtime/binary || true
- case "$binary" in /usr/bin/xray|/usr/bin/sing-box|/usr/share/gale/managed/xray/*/core|/usr/share/gale/managed/sing-box/*/core) ;; *) return 1 ;; esac
+ case "$binary" in /usr/share/gale/external-engine|/usr/share/gale/releases/*/helpers/external-engine|/usr/bin/xray|/usr/bin/sing-box|/usr/share/gale/managed/xray/*/core|/usr/share/gale/managed/sing-box/*/core) ;; *) return 1 ;; esac
  procd_open_instance engine
  procd_set_param command "$binary" run -c /etc/gale/runtime/config.json
  procd_set_param respawn 3600 5 3
@@ -25,7 +25,7 @@ start_service() {
  if [ "$count" = 2 ]; then
   for number in 1 2; do
    read -r member_binary <"/etc/gale/runtime/binary-$number" || true
-   case "$member_binary" in /usr/bin/xray|/usr/bin/sing-box|/usr/share/gale/managed/xray/*/core|/usr/share/gale/managed/sing-box/*/core) ;; *) return 1 ;; esac
+   case "$member_binary" in /usr/share/gale/external-engine|/usr/share/gale/releases/*/helpers/external-engine|/usr/bin/xray|/usr/bin/sing-box|/usr/share/gale/managed/xray/*/core|/usr/share/gale/managed/sing-box/*/core) ;; *) return 1 ;; esac
    procd_open_instance "member-$number"
    procd_set_param command "$member_binary" run -c "/etc/gale/runtime/sidecar-$number.json"
    procd_set_param respawn 3600 5 3

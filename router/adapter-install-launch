@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+case "${1:-}" in anyconnect|sstp|ikev2) ;; *) exit 1 ;; esac
+nohup /usr/bin/timeout 920 /usr/bin/ucode /usr/share/gale/adapter-install-worker.uc "$1" </dev/null >/dev/null 2>&1 &

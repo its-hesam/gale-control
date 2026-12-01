@@ -30,9 +30,9 @@ if(stat('/usr/share/gale/managed/sing-box/1.14.4/receipt.json')){
 }
 for(let protocol in ['ikev2','sstp','anyconnect']){
  let doc={gale_manual:1,protocol:protocol,name:'Fixture',server:'vpn.example.com',port:protocol=='ikev2'?500:443,username:'test-user',password:'test-password',auth_method:protocol=='ikev2'?'eap':'password'};
- let profile=import_profiles({content:sprintf('%J',doc)}).profiles[0];check(metadata(profile).connection_supported===false&&profile.native_status=='unsupported','DETAILS_ONLY_'+protocol);
+ let profile=import_profiles({content:sprintf('%J',doc)}).profiles[0];check(metadata(profile).connection_supported===true&&profile.native_status=='not_checked','ADAPTER_' +protocol);
  check(!exists(metadata(profile),'password')&&!exists(metadata(profile),'username'),'PRIVACY_'+protocol);
- rejects(()=>core_config(profile,{}),'CONNECTION_ADAPTER_NOT_AVAILABLE');
+ check(core_config(profile,{}).core=='external','NATIVE_CLIENT_'+protocol);
  let backup=restore_catalog({format:'gale-catalog',version:1,store:{profiles:{[profile.id]:profile},sources:{}}});check(backup.profiles[profile.id].model.protocol==protocol,'BACKUP_'+protocol);
 }
 rejects(()=>import_profiles({content:sprintf('%J',{gale_manual:1,protocol:'sstp',name:'Bad',server:'vpn.example.com',port:0,username:'x',password:'x'})}),'BAD_PORT');

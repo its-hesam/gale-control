@@ -30,6 +30,7 @@ export function edit_catalog(store,method,req){
  if(req.tls_mode!=null&&req.tls_mode!=(p.tls_mode||'inherit')){
   if(in_use[req.id])die('DISCONNECT_BEFORE_SECURITY_CHANGE');
   if(!(req.tls_mode in ['inherit','strict','insecure']))die('BAD_TLS_OVERRIDE');
+  if(p.model.protocol in ['ikev2','sstp','anyconnect']&&req.tls_mode!='inherit')die('TLS_OVERRIDE_NOT_APPLICABLE');
   if(p.model.security!='tls'&&req.tls_mode!='inherit')die('TLS_OVERRIDE_NOT_APPLICABLE');
   p.tls_mode=req.tls_mode;changed=true;
  }
