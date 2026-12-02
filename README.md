@@ -22,7 +22,12 @@
 
 **Everyday workflow: Import → Connect → Monitor.** Configuration checks are automatic; a benchmark is optional.
 
-## ✨ What's new in 0.5.0
+## ✨ What's new in 0.5.1
+
+- **SSTP and AnyConnect lab acceptance completed:** real password handshakes, TCP/HTTPS, UDP/DNS, invalid certificate/name/password rejection and adapter termination/reconnection passed without switching the router's active VPN.
+- **SSTP fixes:** private PPP plugin/default isolation and strict certificate hostname verification on the actual TLS connection. [Tested scope and limits](docs/public/native-vpn-adapters.md).
+
+### Also included from 0.5.0
 
 - **Native VPN adapters:** optional OpenConnect/AnyConnect, SSTP and strongSwan/IKEv2 clients, installed from Core Manager and isolated from the host network. Current scope is Manual mode and IPv4; [authentication and testing limits](docs/public/native-vpn-adapters.md) apply.
 - **Delete subscriptions:** remove a private URL and its schedule, optionally delete exclusive inactive profiles, and retain shared servers.

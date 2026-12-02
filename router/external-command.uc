@@ -11,6 +11,6 @@ if(m.protocol=='sstp'){
  let host=p.server_name||m.endpoint.host;
  let args=['/usr/bin/sstpc','--tls-ext','--log-level','0','--ipparam','gale','--priv-user','root','--priv-group','root','--priv-dir',dir+'/run'];
  if(p.ca_certificate)push(args,'--ca-cert',dir+'/ca.pem');else push(args,'--ca-cert','/etc/ssl/certs/ca-certificates.crt');
- push(args,host+':'+m.endpoint.port,'file',dir+'/ppp.options');exit(system(args));
+ push(args,host+':'+m.endpoint.port,'file',dir+'/ppp.options');exit(system(['/usr/bin/env','LD_PRELOAD=/usr/share/gale/native/sstp-verify-host.so','GALE_SSTP_VERIFY_HOST='+host,...args]));
 }
 die('BAD_MANUAL_PROTOCOL');

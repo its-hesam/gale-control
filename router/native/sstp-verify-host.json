@@ -1,0 +1,7 @@
+{
+  "source_sha256": "70e49547d7c7ad7f799a8b2ce6545b2093c023594fb63a73140b60381c7b8a02",
+  "binary_sha256": "da1bffa9054d090ac277b23e72e3ca56f9a3dd801ac1b4d3070577892fe60324",
+  "target": "arm_cortex-a7_neon-vfpv4",
+  "compiler": "OpenWrt GCC 14.3.0-r7 (musl)",
+  "flags": "-shared -fPIC -Os -std=c11 -Wall -Wextra -Werror -fno-ident -fstack-protector-strong -D_FORTIFY_SOURCE=2 -march=armv7-a -mfloat-abi=hard -mfpu=neon-vfpv4 -Wl,--build-id=none,-z,relro,-z,now,-z,noexecstack,-s"
+}

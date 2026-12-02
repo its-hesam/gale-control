@@ -18,6 +18,26 @@ if [ "$protocol" = ikev2 ]; then
  /usr/sbin/swanctl --load-all --file "$dir/swanctl.conf" --uri "unix://$dir/run/charon.vici" >>"$dir/client.log" 2>&1
  /usr/sbin/swanctl --initiate --child gale --timeout 35 --uri "unix://$dir/run/charon.vici" >>"$dir/client.log" 2>&1 &
 else
+ if [ "$protocol" = sstp ]; then
+  # Ignore host PPP defaults/hooks/DNS files. This namespace gets only the
+  # profile's private options and credentials, including on customized routers.
+  mkdir -p "$dir/etc-ppp"
+  : >"$dir/etc-ppp/options"
+  : >"$dir/etc-ppp/chap-secrets"
+  : >"$dir/etc-ppp/pap-secrets"
+  mount --bind "$dir/etc-ppp" /etc/ppp
+  # OpenWrt's sstp-client package places its plugin in /usr/lib while pppd
+  # searches /usr/lib/pppd/<version>. Repair the view only in this private
+  # mount namespace; never change the router's PPP installation.
+  version=$(/usr/sbin/pppd --version 2>&1 | sed -n 's/^pppd version \([0-9][0-9.]*\).*$/\1/p')
+  case "$version" in ''|*[!0-9.]*) exit 1 ;; esac
+  if [ ! -f "/usr/lib/pppd/$version/sstp-pppd-plugin.so" ]; then
+   mkdir -p "$dir/pppd/$version"
+   cp -R /usr/lib/pppd/. "$dir/pppd/"
+   ln -s /usr/lib/sstp-pppd-plugin.so "$dir/pppd/$version/sstp-pppd-plugin.so"
+   mount --bind "$dir/pppd" /usr/lib/pppd
+  fi
+ fi
  /usr/bin/ucode /usr/share/gale/external-command.uc "$dir" <"$dir/password" >"$dir/client.log" 2>&1 &
  client=$!
 fi

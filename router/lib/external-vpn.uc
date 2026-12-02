@@ -13,7 +13,7 @@ export function external_requirements(protocol){
  // OpenWrt ip-full may be installed in /sbin.
  if(stat('/sbin/ip'))files[0]='/sbin/ip';
  if(protocol=='anyconnect')push(files,'/usr/sbin/openconnect');
- if(protocol=='sstp'){push(files,'/usr/bin/sstpc');push(files,'/usr/sbin/pppd');push(files,'/usr/lib/sstp-pppd-plugin.so');}
+ if(protocol=='sstp'){push(files,'/usr/bin/sstpc','/usr/bin/env','/usr/lib/libssl.so.3','/usr/share/gale/native/sstp-verify-host.so');push(files,'/usr/sbin/pppd');push(files,'/usr/lib/sstp-pppd-plugin.so');}
  if(protocol=='ikev2'){push(files,'/usr/lib/ipsec/charon');push(files,'/usr/sbin/swanctl');for(let plugin in ['openssl','kernel-netlink','socket-default','vici','updown','eap-identity','eap-mschapv2','md4','des'])push(files,'/usr/lib/ipsec/plugins/libstrongswan-'+plugin+'.so');}
  push(files,core_path('sing-box'));
  return filter(files,path=>!stat(path));
@@ -47,7 +47,7 @@ export function external_plan(config,dir){
  let files={'proxy.json':sprintf('%J',proxy),'namespace.json':sprintf('%J',ns),'model.json':sprintf('%J',m),'password':(c.password||'')+'\n','ca.pem':p.ca_certificate||'', 'binary':core_path('sing-box')+'\n'};
  if(m.protocol=='sstp'){
   // Credentials are read by pppd from a root-only options file, never argv.
-  files['ppp.options']='noauth\nnoipdefault\nnodefaultroute\nnodetach\nifname galevpn\nrefuse-eap\nrefuse-pap\nrefuse-chap\nrefuse-mschap\nrequire-mschap-v2\n'+
+  files['ppp.options']='noauth\nnoipdefault\nnodefaultroute\nnodetach\nifname galevpn\nrefuse-eap\nrefuse-pap\nrefuse-chap\nrefuse-mschap\n'+
    'user '+quoted(c.username)+'\npassword '+quoted(c.password)+'\nip-up-script /usr/share/gale/external-link-up\nip-down-script /bin/true\n';
  }
  if(m.protocol=='ikev2'){

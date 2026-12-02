@@ -19,6 +19,7 @@ for(let protocol in ['anyconnect','sstp','ikev2']){
  check(profile.model.endpoint.ip==null,'NO_STORE_MUTATION_'+protocol);
  check(validate_external(profile).passed,'NATIVE_BRIDGE_SCHEMA_'+protocol);
  rejects(()=>edit_catalog({profiles:{[profile.id]:profile}},'edit',{id:profile.id,name:'Fixture',tls_mode:'insecure'}),'TLS_OVERRIDE_NOT_APPLICABLE');
+ if(protocol=='sstp')check(index(plan.files['ppp.options'],'require-mschap-v2')<0&&index(plan.files['ppp.options'],'noauth')>=0&&index(plan.files['ppp.options'],'refuse-mschap')>=0,'SSTP_CLIENT_AUTH_ONLY');
  if(protocol=='sstp')check(index(plan.files['ppp.options'],'password "quote\\"and\\\\backslash"')>=0,'PPP_ESCAPING');
  if(protocol=='ikev2')check(index(plan.files['swanctl.conf'],'if_id_out = 42')>=0&&index(plan.files['swanctl.conf'],'eap-mschapv2')>=0,'IKE_XFRM');
  config.inbounds[0].listen='0.0.0.0';rejects(()=>external_plan(config,'/tmp/gale-external-0'),'BAD_EXTERNAL_LISTENER');

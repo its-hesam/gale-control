@@ -19,6 +19,7 @@ Native clients use private RAM runtime files. Passwords and PSKs are not command
 ## Explicit limits
 
 - **Manual mode, IPv4 TCP/UDP only** in this adapter release. Automatic candidate probing, Failover and Load Balance remain available for the existing proxy/core protocols; they do not yet include these native clients.
+- AnyConnect uses CSTP over TLS (`--no-dtls`). UDP applications pass through the TLS tunnel; DTLS transport is not enabled.
 - Public IPv6 remains blocked when using a native adapter. This is not IPv6 tunneling support.
 - Interactive MFA/OTP prompts, SAML/browser login, smartcards and client-certificate authentication are not implemented. A provider requiring one of these cannot use the simple password form.
 - Server TLS certificates are verified. `allowInsecure` for a proxy/core profile does not disable native-client certificate verification. Supply the correct CA and server name instead.
@@ -41,8 +42,22 @@ Use **Subscriptions → Settings → Delete subscription**. The private source U
 
 | Adapter | Native client checked | Actual evidence | Remaining evidence |
 |---|---|---|---|
-| IKEv2 | strongSwan 6.0.7 | Isolated PSK and EAP-MSCHAPv2 handshakes, TCP payload, SOCKS UDP/DNS; plaintext underlay blocked and tunnel-down traffic failed closed | Your provider/account and LAN acceptance |
-| SSTP | sstp-client 1.0.20 + PPP plugin | Import, private PPP options, bridge schema, dependency installation and lifecycle integration | Complete provider handshake and tunneled traffic; experimental |
-| AnyConnect | OpenConnect 9.12 | Strict TLS negotiation/certificate verification reached in isolated lab; native client and bridge integrated | Lab server rejected HTTP before authentication; complete provider handshake/tunneled traffic remains unverified; experimental |
+| IKEv2 | strongSwan 6.0.7 | Isolated PSK and EAP-MSCHAPv2 handshakes, TCP payload and SOCKS UDP/DNS | Your provider/account and LAN acceptance |
+| SSTP | sstp-client 1.0.20 + pppd 2.5.2 | SoftEther 4.38: MSCHAPv2 handshake, TCP, HTTPS, UDP/DNS, wrong-password rejection, untrusted-CA and wrong-hostname rejection, plaintext-underlay blocking, termination and successful reconnect | Your provider/account and LAN acceptance; interactive MFA/client certificates excluded |
+| AnyConnect | OpenConnect 9.12 | ocserv 1.3.0: password handshake, TCP, HTTPS, UDP/DNS over CSTP/TLS, wrong-password/CA/hostname rejection, plaintext-underlay blocking, termination and successful reconnect | Your provider/account and LAN acceptance; DTLS/MFA/client certificates excluded |
 
 These results do not claim support for every VPN authentication method or every server. No local lab endpoints or test credentials are shipped as user profiles.
+
+SSTP's OpenWrt client did not reliably enforce the certificate hostname in the lab. Gale now enforces chain and DNS/IP identity verification on the actual OpenSSL connection, including implicit SSL_read/write handshakes, with a process-local ARM musl guard. A separate preflight is not used as a substitute for verification. The guard ships with source, checksums and a [build recipe](../../router/native/README.md).
+
+SSTP compatibility fixes: the PPP plugin is made visible at the path expected by pppd using a private mount namespace; the host plugin directory is untouched. PPP authenticates the client using MSCHAPv2, while TLS verifies the server. It must not request reverse PPP authentication from the VPN server.
+
+## Acceptance completed — 2026-12-02
+
+Both SSTP and AnyConnect passed five sequential cases on the supported Google WiFi/OpenWrt ARMv7 device: wrong password, unknown CA, wrong certificate hostname, valid connection plus controlled adapter termination, and a fresh successful connection after termination. Positive cases verified tunneled HTTP, trusted HTTPS and SOCKS UDP/DNS responses. A direct HTTP attempt on the isolated underlay timed out; after stopping the adapter its SOCKS port refused connections instead of falling back to direct traffic.
+
+Each case compared the original VPN profile and start timestamp, main default routes, and network/firewall/wireless/DHCP configuration hashes. They remained unchanged and the original VPN health check stayed successful. No reboot, network reload or firewall reload was used. Native test servers and dummy accounts were confined to isolated namespaces; no test profiles were added to the user's catalog.
+
+The completed scope now carries **Lab verified** rather than **Experimental** in Core Manager. This verifies the implementations above, not every commercial provider or unsupported authentication flow. Full LAN switching to these lab profiles was deliberately excluded to preserve the user's live connection.
+
+AnyConnect peer note: the tested OpenConnect 9.12 client completed with ocserv 1.3.0. The initially tested ARM ocserv 1.4.1 package rejected the HTTP exchange before authentication; that server build is not included in the verified interoperability claim.
