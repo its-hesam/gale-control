@@ -32,7 +32,9 @@ test('SSTP guard enforces actual TLS DNS/IP identity and CA trust', {skip:proces
   async function connect(host,trust=true){
    const env={...process.env,LD_PRELOAD:library};delete env.GALE_SSTP_VERIFY_HOST;if(host!==undefined)env.GALE_SSTP_VERIFY_HOST=host;
    return await new Promise((resolve,reject)=>{
-    const args=['s_client','-connect','127.0.0.1:'+server.address().port,'-servername','good.gale.test','-brief','-ign_eof',...(trust?['-CAfile',cert]:['-no-CAfile','-no-CApath','-no-CAstore'])];
+    // This one-payload fixture has no application shutdown protocol; EOF handling
+    // does not bypass CA/name verification or the required decrypted payload.
+    const args=['s_client','-connect','127.0.0.1:'+server.address().port,'-servername','good.gale.test','-brief','-ign_eof','-ignore_unexpected_eof',...(trust?['-CAfile',cert]:['-no-CAfile','-no-CApath','-no-CAstore'])];
     const child=spawn('openssl',args,{env,stdio:['pipe','pipe','pipe']});let output='';let timedOut=false;const timer=setTimeout(()=>{timedOut=true;child.kill('SIGKILL')},5000);
     child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);child.on('error',reject);child.on('close',code=>{clearTimeout(timer);if(timedOut)reject(Error('TLS guard test timed out'));else resolve({code,output})});child.stdin.end();
    });
